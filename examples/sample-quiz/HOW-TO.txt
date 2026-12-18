@@ -1,0 +1,35 @@
+Comment créer ton propre quiz Kakahoot (.zip)
+=============================================
+
+1. Structure du dossier :
+   mon-quiz/
+   ├── quiz.json
+   └── media/
+       ├── photo.jpg
+       ├── anim.gif
+       └── clip.mp4
+
+2. Format de quiz.json :
+   Chaque question contient :
+   - "question"     : le texte de la question
+   - "options"      : exactement 4 choix de réponse (entre guillemets, séparés par des virgules)
+   - "correctIndex" : le numéro de la bonne réponse :
+                      0 = 1ère réponse (rouge ▲)
+                      1 = 2ème réponse (bleue ◆)
+                      2 = 3ème réponse (jaune ●)
+                      3 = 4ème réponse (verte ■)
+   - "media"        : (optionnel) chemin vers un fichier dans media/ (ex: "media/photo.jpg")
+                      ou une URL directe https://...
+
+3. Formats de médias supportés :
+   - Images / GIFs : .jpg, .jpeg, .png, .webp, .gif, .svg
+   - Vidéos        : .mp4 (recommandé pour iPhone & Android), .webm, .mov
+
+4. Créer le fichier .zip :
+   Sélectionne quiz.json et le dossier media/, puis clic droit -> Compresser en fichier ZIP
+   (tu peux aussi zipper directement le dossier parent, ça marche aussi !).
+
+5. Importer dans Kakahoot :
+   Clique sur "Import .zip / .json" dans l'application.
+   - Mode "Multi (All phones)" : envoie les photos/GIFs à tous les téléphones (les vidéos locales restent sur l'écran du host).
+   - Mode "Host only" : garde tout sur l'écran du host (idéal pour les vidéos ou un vidéoprojecteur).

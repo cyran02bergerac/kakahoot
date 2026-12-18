@@ -1,0 +1,26 @@
+{
+  "questions": [
+    {
+      "question": "Quelle est cette planète ?",
+      "options": ["Vénus", "Mars", "Jupiter", "Saturne"],
+      "correctIndex": 1,
+      "media": "media/mars.svg"
+    },
+    {
+      "question": "Quel est le plus grand océan du monde ?",
+      "options": ["Atlantique", "Indien", "Arctique", "Pacifique"],
+      "correctIndex": 3,
+      "media": "media/ocean.svg"
+    },
+    {
+      "question": "Combien font 12 × 8 ?",
+      "options": ["84", "92", "96", "104"],
+      "correctIndex": 2
+    },
+    {
+      "question": "Quel langage structure une page web ?",
+      "options": ["HTML", "Python", "SQL", "C++"],
+      "correctIndex": 0
+    }
+  ]
+}

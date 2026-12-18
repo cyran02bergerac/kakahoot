@@ -1038,6 +1038,7 @@
             <button id="homeImportBtn" class="btn btn-sm" type="button">Import .zip / .json</button>
             <button id="homeEditQuizBtn" class="btn btn-sm" type="button">Edit Quiz (<span id="homeQuizCount">5</span>)</button>
           </div>
+          <button id="homeSampleZipBtn" class="btn btn-sm btn-block" type="button" style="opacity:0.88;">Download sample .zip</button>
         </div>
         <p id="homeQuizMeta" class="hint hidden" style="text-align:center;color:#a5f3fc;"></p>
 
@@ -1123,6 +1124,7 @@
             <div class="host-launch">
               <div class="stack-row">
                 <button id="lobbyImportBtn" class="btn btn-sm" type="button">Import .zip / .json</button>
+                <button id="lobbySampleZipBtn" class="btn btn-sm" type="button">Sample .zip</button>
                 <button id="lobbyEditQuizBtn" class="btn btn-sm" type="button">
                   Edit Quiz (<span id="lobbyQuizCount">5</span>)
                 </button>
@@ -1423,6 +1425,7 @@
         codeInput: $('codeInput'),
         joinBtn: $('joinBtn'),
         homeImportBtn: $('homeImportBtn'),
+        homeSampleZipBtn: $('homeSampleZipBtn'),
         homeEditQuizBtn: $('homeEditQuizBtn'),
         homeQuizCount: $('homeQuizCount'),
         homeQuizMeta: $('homeQuizMeta'),
@@ -1456,6 +1459,7 @@
         modeHostBtn: $('modeHostBtn'),
         videoModeHint: $('videoModeHint'),
         lobbyImportBtn: $('lobbyImportBtn'),
+        lobbySampleZipBtn: $('lobbySampleZipBtn'),
         lobbyEditQuizBtn: $('lobbyEditQuizBtn'),
         lobbyQuizCount: $('lobbyQuizCount'),
         startQuizBtn: $('startQuizBtn'),
@@ -1925,7 +1929,7 @@
             if (!jsonPath) throw new Error('No quiz.json found inside the ZIP file.');
 
             const baseDir = jsonPath.includes('/') ? jsonPath.slice(0, jsonPath.lastIndexOf('/') + 1) : '';
-            const lowerMap = new Map(entries.map((p) => [p.toLowerCase(), p]));
+            const lowerMap = new Map(entries.map((p) => [p.replace(/\\/g, '/').toLowerCase(), p]));
 
             const text = await zip.files[jsonPath].async('string');
             const parsed = JSON.parse(text);
@@ -3366,6 +3370,8 @@
       });
       els.exportQuizBtn.addEventListener('click', () => exportQuizZip(draftQuiz));
       els.sampleZipBtn.addEventListener('click', () => downloadSampleZip());
+      els.homeSampleZipBtn.addEventListener('click', () => downloadSampleZip());
+      els.lobbySampleZipBtn.addEventListener('click', () => downloadSampleZip());
 
       // Quiz editor modal
       els.homeEditQuizBtn.addEventListener('click', openQuizEditor);
