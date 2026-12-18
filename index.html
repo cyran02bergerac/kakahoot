@@ -1089,7 +1089,7 @@
 
       <div class="home-tabs" role="tablist" aria-label="Main menu">
         <button id="tabPlayBtn" class="home-tab active" type="button" role="tab" aria-selected="true">Play</button>
-        <button id="tabBiblioBtn" class="home-tab" type="button" role="tab" aria-selected="false">Biblio (<span id="biblioCount">4</span>)</button>
+        <button id="tabBiblioBtn" class="home-tab" type="button" role="tab" aria-selected="false">Biblio (<span id="biblioCount">6</span>)</button>
       </div>
 
       <section id="tabPlay" class="card">
@@ -1462,6 +1462,66 @@
         cinema: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#18181b"/><rect x="170" y="130" width="300" height="165" rx="10" fill="#27272a" stroke="#f4f4f5" stroke-width="5"/><rect x="170" y="88" width="300" height="42" rx="6" fill="#e11d48"/><polygon points="295,180 295,250 360,215" fill="#facc15"/></svg>`,
       };
 
+      const EUROPE_FLAGS = [
+        ['al', 'Albanie'], ['de', 'Allemagne'], ['ad', 'Andorre'], ['at', 'Autriche'],
+        ['be', 'Belgique'], ['by', 'Biélorussie'], ['ba', 'Bosnie-Herzégovine'], ['bg', 'Bulgarie'],
+        ['cy', 'Chypre'], ['hr', 'Croatie'], ['dk', 'Danemark'], ['es', 'Espagne'],
+        ['ee', 'Estonie'], ['fi', 'Finlande'], ['fr', 'France'], ['gr', 'Grèce'],
+        ['hu', 'Hongrie'], ['ie', 'Irlande'], ['is', 'Islande'], ['it', 'Italie'],
+        ['xk', 'Kosovo'], ['lv', 'Lettonie'], ['li', 'Liechtenstein'], ['lt', 'Lituanie'],
+        ['lu', 'Luxembourg'], ['mk', 'Macédoine du Nord'], ['mt', 'Malte'], ['md', 'Moldavie'],
+        ['mc', 'Monaco'], ['me', 'Monténégro'], ['no', 'Norvège'], ['nl', 'Pays-Bas'],
+        ['pl', 'Pologne'], ['pt', 'Portugal'], ['ro', 'Roumanie'], ['gb', 'Royaume-Uni'],
+        ['ru', 'Russie'], ['sm', 'Saint-Marin'], ['rs', 'Serbie'], ['sk', 'Slovaquie'],
+        ['si', 'Slovénie'], ['se', 'Suède'], ['ch', 'Suisse'], ['cz', 'Tchéquie'],
+        ['ua', 'Ukraine'], ['va', 'Vatican'],
+      ];
+
+      const AFRICA_FLAGS = [
+        ['za', 'Afrique du Sud'], ['dz', 'Algérie'], ['ao', 'Angola'], ['bj', 'Bénin'],
+        ['bw', 'Botswana'], ['bf', 'Burkina Faso'], ['bi', 'Burundi'], ['cm', 'Cameroun'],
+        ['cv', 'Cap-Vert'], ['km', 'Comores'], ['cg', 'Congo (Brazzaville)'], ['cd', 'Congo (RDC)'],
+        ['ci', "Côte d'Ivoire"], ['dj', 'Djibouti'], ['eg', 'Égypte'], ['er', 'Érythrée'],
+        ['sz', 'Eswatini'], ['et', 'Éthiopie'], ['ga', 'Gabon'], ['gm', 'Gambie'],
+        ['gh', 'Ghana'], ['gn', 'Guinée'], ['gw', 'Guinée-Bissau'], ['gq', 'Guinée équatoriale'],
+        ['ke', 'Kenya'], ['ls', 'Lesotho'], ['lr', 'Libéria'], ['ly', 'Libye'],
+        ['mg', 'Madagascar'], ['mw', 'Malawi'], ['ml', 'Mali'], ['ma', 'Maroc'],
+        ['mu', 'Maurice'], ['mr', 'Mauritanie'], ['mz', 'Mozambique'], ['na', 'Namibie'],
+        ['ne', 'Niger'], ['ng', 'Nigeria'], ['ug', 'Ouganda'], ['cf', 'République centrafricaine'],
+        ['rw', 'Rwanda'], ['st', 'Sao Tomé-et-Principe'], ['sn', 'Sénégal'], ['sc', 'Seychelles'],
+        ['sl', 'Sierra Leone'], ['so', 'Somalie'], ['sd', 'Soudan'], ['ss', 'Soudan du Sud'],
+        ['tz', 'Tanzanie'], ['td', 'Tchad'], ['tg', 'Togo'], ['tn', 'Tunisie'],
+        ['zm', 'Zambie'], ['zw', 'Zimbabwe'],
+      ];
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function buildFlagQuestions(entries) {
+        const ordered = shuffleArray(entries);
+        return ordered.map(([code, country]) => {
+          const distractors = [];
+          const pool = entries.filter(([c]) => c !== code);
+          const shuffledPool = shuffleArray(pool);
+          for (let i = 0; i < 3; i++) distractors.push(shuffledPool[i][1]);
+          const correctIndex = Math.floor(Math.random() * 4);
+          const options = [...distractors];
+          options.splice(correctIndex, 0, country);
+          return {
+            question: 'À quel pays appartient ce drapeau ?',
+            options,
+            correctIndex,
+            mediaUrl: `https://flagcdn.com/w640/${code}.png`,
+          };
+        });
+      }
+
       const LIBRARY_QUIZZES = [
         {
           id: 'culture-espace',
@@ -1478,9 +1538,9 @@
         },
         {
           id: 'drapeaux-monde',
-          title: 'Drapeaux du Monde',
+          title: 'Drapeaux du Monde (Express)',
           category: 'Géographie',
-          description: 'Reconnais 5 drapeaux en image — idéal pour tester le mode Multi avec photos.',
+          description: 'Reconnais 5 drapeaux en image — rapide pour tester le mode Multi.',
           questions: [
             { question: 'À quel pays appartient ce drapeau ?', options: ['Corée du Sud', 'Japon', 'Bangladesh', 'Chine'], correctIndex: 1, svg: { name: 'japon.svg', content: SVG_ASSETS.flagJapan } },
             { question: 'À quel pays appartient ce drapeau ?', options: ['Autriche', 'Danemark', 'Suisse', 'Norvège'], correctIndex: 2, svg: { name: 'suisse.svg', content: SVG_ASSETS.flagSwiss } },
@@ -1488,6 +1548,24 @@
             { question: 'À quel pays appartient ce drapeau ?', options: ['Irlande', 'Mexique', 'Hongrie', 'Italie'], correctIndex: 3, svg: { name: 'italie.svg', content: SVG_ASSETS.flagItaly } },
             { question: 'À quel pays appartient ce drapeau ?', options: ['Pologne', 'Ukraine', 'Roumanie', 'Kazakhstan'], correctIndex: 1, svg: { name: 'ukraine.svg', content: SVG_ASSETS.flagUkraine } },
           ],
+        },
+        {
+          id: 'drapeaux-europe',
+          title: "Tous les drapeaux d'Europe",
+          category: 'Géographie',
+          description: "Les 46 drapeaux d'Europe dans un ordre mélangé à chaque partie (44 États ONU + Chypre & Kosovo).",
+          questionCount: EUROPE_FLAGS.length,
+          imageCount: EUROPE_FLAGS.length,
+          buildQuestions: () => buildFlagQuestions(EUROPE_FLAGS),
+        },
+        {
+          id: 'drapeaux-afrique',
+          title: "Tous les drapeaux d'Afrique",
+          category: 'Géographie',
+          description: "Les 54 drapeaux des pays d'Afrique dans un ordre mélangé à chaque partie.",
+          questionCount: AFRICA_FLAGS.length,
+          imageCount: AFRICA_FLAGS.length,
+          buildQuestions: () => buildFlagQuestions(AFRICA_FLAGS),
         },
         {
           id: 'tech-web',
@@ -2067,13 +2145,20 @@
         if (isBiblio) renderBiblio();
       }
 
+      function getLibraryQuestions(lib) {
+        return typeof lib.buildQuestions === 'function' ? lib.buildQuestions() : lib.questions;
+      }
+
       function loadLibraryQuiz(lib, { silent = false } = {}) {
         const encoder = new TextEncoder();
-        const questions = lib.questions.map((q) => {
+        const rawQuestions = getLibraryQuestions(lib);
+        const questions = rawQuestions.map((q) => {
           let mediaId = null;
           if (q.svg) {
             const bytes = encoder.encode(q.svg.content);
             mediaId = registerLocalMedia(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), q.svg.name, 'image/svg+xml');
+          } else if (q.mediaUrl) {
+            mediaId = registerExternalMedia(q.mediaUrl);
           }
           return {
             question: q.question,
@@ -2096,13 +2181,14 @@
           return;
         }
         const zip = new window.JSZip();
-        const exportQuestions = lib.questions.map((q) => {
+        const rawQuestions = getLibraryQuestions(lib);
+        const exportQuestions = rawQuestions.map((q) => {
           if (q.svg) zip.file(`media/${q.svg.name}`, q.svg.content);
           return {
             question: q.question,
             options: [...q.options],
             correctIndex: q.correctIndex,
-            ...(q.svg ? { media: `media/${q.svg.name}` } : {}),
+            ...(q.svg ? { media: `media/${q.svg.name}` } : q.mediaUrl ? { media: q.mediaUrl } : {}),
           };
         });
         zip.file('quiz.json', JSON.stringify({ title: lib.title, questions: exportQuestions }, null, 2));
@@ -2172,7 +2258,10 @@
 
         LIBRARY_QUIZZES.forEach((lib) => {
           const isActive = state.activeLibraryId === lib.id;
-          const imgCount = lib.questions.filter((q) => q.svg).length;
+          const qCount = lib.questionCount || (lib.questions ? lib.questions.length : 0);
+          const imgCount = lib.imageCount !== undefined
+            ? lib.imageCount
+            : (lib.questions ? lib.questions.filter((q) => q.svg || q.mediaUrl).length : 0);
           const card = document.createElement('article');
           card.className = `quiz-card ${isActive ? 'active-quiz' : ''}`.trim();
 
@@ -2183,7 +2272,7 @@
           pill.textContent = isActive ? `${lib.category} · Selected` : lib.category;
           const meta = document.createElement('span');
           meta.className = 'quiz-card-meta';
-          meta.textContent = `${lib.questions.length} Qs${imgCount ? ` · ${imgCount} img` : ''}`;
+          meta.textContent = `${qCount} Qs${imgCount ? ` · ${imgCount} img` : ''}`;
           head.append(pill, meta);
 
           const title = document.createElement('h3');
