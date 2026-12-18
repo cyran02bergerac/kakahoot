@@ -217,7 +217,87 @@
     }
 
     /* Home view */
-    .home-wrap { max-width: 480px; margin: 20px auto 0; }
+    .home-wrap { max-width: 480px; margin: 20px auto 0; transition: max-width 0.2s ease; }
+    .home-wrap.wide { max-width: 760px; }
+
+    .home-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: var(--radius);
+      background: rgba(19, 27, 49, 0.85);
+      border: 1px solid var(--border);
+      margin: 0 auto 16px;
+      max-width: 480px;
+    }
+    .home-tab {
+      min-height: 40px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .home-tab:hover:not(.active) { color: var(--text); }
+    .home-tab.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    .biblio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 660px) { .biblio-grid { grid-template-columns: 1fr; } }
+
+    .quiz-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px;
+      border-radius: var(--radius);
+      background: rgba(19, 27, 49, 0.92);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .quiz-card.active-quiz {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.18), var(--shadow);
+    }
+    .quiz-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cat-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      color: #c7d2fe;
+    }
+    .quiz-card-meta { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .quiz-card-title { margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: -0.01em; }
+    .quiz-card-desc { margin: 0; font-size: 0.86rem; color: var(--muted); line-height: 1.4; flex: 1; }
+    .quiz-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 4px;
+    }
+    .quiz-card-actions .btn { flex: 1; min-width: 88px; }
     .hero { text-align: center; margin-bottom: 22px; }
     .hero h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.3rem); letter-spacing: -0.03em; }
     .hero p { margin: 0; color: var(--muted); font-size: 0.98rem; line-height: 1.45; }
@@ -1004,10 +1084,15 @@
     <main id="homeView" class="home-wrap">
       <div class="hero">
         <h1>Live P2P Quiz Rooms</h1>
-        <p>Join with a QR code or 6-character code, answer questions on your phone, and compete on the leaderboard.</p>
+        <p>Join with a QR code, play solo, or browse ready-to-use quizzes in the Biblio tab.</p>
       </div>
 
-      <section class="card">
+      <div class="home-tabs" role="tablist" aria-label="Main menu">
+        <button id="tabPlayBtn" class="home-tab active" type="button" role="tab" aria-selected="true">Play</button>
+        <button id="tabBiblioBtn" class="home-tab" type="button" role="tab" aria-selected="false">Biblio (<span id="biblioCount">4</span>)</button>
+      </div>
+
+      <section id="tabPlay" class="card">
         <div id="inviteBanner" class="banner info hidden"></div>
 
         <div class="field">
@@ -1030,9 +1115,12 @@
           <button id="joinBtn" class="btn btn-primary" type="submit">Join Quiz</button>
         </form>
 
-        <div class="divider">or host a quiz</div>
+        <div class="divider">or play solo / host</div>
 
         <div class="stack-row">
+          <button id="playSoloBtn" class="btn btn-success btn-block" type="button">
+            Play Solo (<span id="homeSoloCount">5</span> Qs)
+          </button>
           <button id="createBtn" class="btn btn-block" type="button">Host a New Room</button>
           <div class="row-2" style="width:100%;">
             <button id="homeImportBtn" class="btn btn-sm" type="button">Import .zip / .json</button>
@@ -1045,6 +1133,14 @@
         <p class="hint">
           Works peer-to-peer on the same Wi-Fi. For Android &harr; iPhone over 4G/5G, configure your TURN server in the top-right button.
         </p>
+      </section>
+
+      <section id="tabBiblio" class="hidden">
+        <div class="stack-row" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <p class="hint" style="margin:0;">Pick a quiz to play solo, host a room, or download its <code>.zip</code> to edit your own questions.</p>
+          <button id="biblioImportBtn" class="btn btn-sm" type="button">Import .zip / .json</button>
+        </div>
+        <div id="biblioGrid" class="biblio-grid"></div>
       </section>
     </main>
 
@@ -1354,38 +1450,100 @@
         ],
       };
 
-      const SAMPLE_QUIZ = [
+      const SVG_ASSETS = {
+        mars: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#0b1020"/><circle cx="110" cy="70" r="3" fill="#fff"/><circle cx="520" cy="60" r="3" fill="#fff"/><circle cx="480" cy="270" r="2.5" fill="#fff"/><circle cx="170" cy="290" r="2.5" fill="#fff"/><circle cx="320" cy="180" r="112" fill="#dc2626"/><circle cx="284" cy="152" r="24" fill="#b91c1c"/><circle cx="364" cy="216" r="32" fill="#991b1b"/><circle cx="352" cy="136" r="14" fill="#ef4444"/></svg>`,
+        ocean: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#0c4a6e"/><circle cx="510" cy="92" r="44" fill="#facc15"/><path d="M0 200 Q80 160 160 200 T320 200 T480 200 T640 200 V360 H0 Z" fill="#0284c7"/><path d="M0 256 Q80 220 160 256 T320 256 T480 256 T640 256 V360 H0 Z" fill="#0369a1"/></svg>`,
+        flagJapan: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#ffffff"/><circle cx="300" cy="200" r="110" fill="#bc002d"/></svg>`,
+        flagSwiss: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#d52b1e"/><rect x="260" y="95" width="80" height="210" fill="#fff"/><rect x="195" y="160" width="210" height="80" fill="#fff"/></svg>`,
+        flagSweden: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#006aa7"/><rect x="175" y="0" width="75" height="400" fill="#fecc02"/><rect x="0" y="162" width="600" height="75" fill="#fecc02"/></svg>`,
+        flagItaly: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="200" height="400" fill="#009246"/><rect x="200" width="200" height="400" fill="#ffffff"/><rect x="400" width="200" height="400" fill="#ce2b37"/></svg>`,
+        flagUkraine: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="200" fill="#0057b7"/><rect y="200" width="600" height="200" fill="#ffd700"/></svg>`,
+        code: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#0f172a"/><rect x="80" y="55" width="480" height="250" rx="18" fill="#1e293b" stroke="#334155" stroke-width="4"/><circle cx="116" cy="86" r="8" fill="#ef4444"/><circle cx="144" cy="86" r="8" fill="#f59e0b"/><circle cx="172" cy="86" r="8" fill="#22c55e"/><text x="320" y="210" text-anchor="middle" font-family="monospace" font-size="88" font-weight="bold" fill="#38bdf8">&lt;/&gt;</text></svg>`,
+        cinema: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#18181b"/><rect x="170" y="130" width="300" height="165" rx="10" fill="#27272a" stroke="#f4f4f5" stroke-width="5"/><rect x="170" y="88" width="300" height="42" rx="6" fill="#e11d48"/><polygon points="295,180 295,250 360,215" fill="#facc15"/></svg>`,
+      };
+
+      const LIBRARY_QUIZZES = [
         {
-          question: 'Which planet is known as the Red Planet?',
-          options: ['Venus', 'Mars', 'Jupiter', 'Saturn'],
-          correctIndex: 1,
-        },
-        {
-          question: 'What does HTML stand for?',
-          options: [
-            'HyperText Markup Language',
-            'High-Tech Modern Language',
-            'Home Tool Markup Links',
-            'Hyperlink Text Mode Layer',
+          id: 'culture-espace',
+          title: 'Culture Générale & Espace',
+          category: 'Général',
+          description: 'Planètes, océans, calcul et bases du web — inclut 2 illustrations SVG.',
+          questions: [
+            { question: 'Quelle est cette planète ?', options: ['Vénus', 'Mars', 'Jupiter', 'Saturne'], correctIndex: 1, svg: { name: 'mars.svg', content: SVG_ASSETS.mars } },
+            { question: 'Quel est le plus grand océan du monde ?', options: ['Atlantique', 'Indien', 'Arctique', 'Pacifique'], correctIndex: 3, svg: { name: 'ocean.svg', content: SVG_ASSETS.ocean } },
+            { question: 'Combien font 12 × 8 ?', options: ['84', '92', '96', '104'], correctIndex: 2 },
+            { question: 'Quel gaz les plantes absorbent-elles pour la photosynthèse ?', options: ['Oxygène', 'Azote', 'Dioxyde de carbone', 'Hélium'], correctIndex: 2 },
+            { question: 'Combien de continents compte-t-on généralement sur Terre ?', options: ['5', '6', '7', '8'], correctIndex: 2 },
           ],
-          correctIndex: 0,
         },
         {
-          question: 'Which ocean is the largest on Earth?',
-          options: ['Atlantic Ocean', 'Indian Ocean', 'Arctic Ocean', 'Pacific Ocean'],
-          correctIndex: 3,
+          id: 'drapeaux-monde',
+          title: 'Drapeaux du Monde',
+          category: 'Géographie',
+          description: 'Reconnais 5 drapeaux en image — idéal pour tester le mode Multi avec photos.',
+          questions: [
+            { question: 'À quel pays appartient ce drapeau ?', options: ['Corée du Sud', 'Japon', 'Bangladesh', 'Chine'], correctIndex: 1, svg: { name: 'japon.svg', content: SVG_ASSETS.flagJapan } },
+            { question: 'À quel pays appartient ce drapeau ?', options: ['Autriche', 'Danemark', 'Suisse', 'Norvège'], correctIndex: 2, svg: { name: 'suisse.svg', content: SVG_ASSETS.flagSwiss } },
+            { question: 'À quel pays appartient ce drapeau ?', options: ['Suède', 'Finlande', 'Islande', 'Danemark'], correctIndex: 0, svg: { name: 'suede.svg', content: SVG_ASSETS.flagSweden } },
+            { question: 'À quel pays appartient ce drapeau ?', options: ['Irlande', 'Mexique', 'Hongrie', 'Italie'], correctIndex: 3, svg: { name: 'italie.svg', content: SVG_ASSETS.flagItaly } },
+            { question: 'À quel pays appartient ce drapeau ?', options: ['Pologne', 'Ukraine', 'Roumanie', 'Kazakhstan'], correctIndex: 1, svg: { name: 'ukraine.svg', content: SVG_ASSETS.flagUkraine } },
+          ],
         },
         {
-          question: 'What is 12 × 8?',
-          options: ['84', '92', '96', '104'],
-          correctIndex: 2,
+          id: 'tech-web',
+          title: 'Tech & Web',
+          category: 'Informatique',
+          description: 'HTML, HTTP, Git, WebRTC et fondamentaux du développement web.',
+          questions: [
+            { question: 'Que signifie HTML ?', options: ['HyperText Markup Language', 'High-Tech Modern Language', 'Home Tool Markup Links', 'Hyperlink Text Mode Layer'], correctIndex: 0, svg: { name: 'code.svg', content: SVG_ASSETS.code } },
+            { question: 'Quel code HTTP signifie « Page introuvable » ?', options: ['200', '301', '404', '500'], correctIndex: 2 },
+            { question: 'À quoi sert CSS ?', options: ['Gérer la base de données', 'Mettre en forme et styliser la page', 'Créer un serveur SMTP', 'Compiler du Python'], correctIndex: 1 },
+            { question: 'Quelle commande Git envoie les commits vers le dépôt distant ?', options: ['git pull', 'git push', 'git clone', 'git init'], correctIndex: 1 },
+            { question: 'À quoi sert un serveur TURN en WebRTC ?', options: ['Stocker les mots de passe', 'Relayer le trafic si la connexion directe est bloquée', 'Compresser les fichiers ZIP', 'Générer des QR codes'], correctIndex: 1 },
+          ],
         },
         {
-          question: 'Which gas do plants absorb from the atmosphere?',
-          options: ['Oxygen', 'Nitrogen', 'Carbon Dioxide', 'Helium'],
-          correctIndex: 2,
+          id: 'cinema-pop',
+          title: 'Cinéma & Pop Culture',
+          category: 'Culture',
+          description: 'Classiques du cinéma, animation et répliques cultes.',
+          questions: [
+            { question: 'Qui a réalisé le film « Inception » (2010) ?', options: ['Steven Spielberg', 'Christopher Nolan', 'Denis Villeneuve', 'James Cameron'], correctIndex: 1, svg: { name: 'cinema.svg', content: SVG_ASSETS.cinema } },
+            { question: 'Dans « Le Roi Lion », comment s’appelle le père de Simba ?', options: ['Scar', 'Rafiki', 'Mufasa', 'Zazu'], correctIndex: 2 },
+            { question: 'Quel studio japonais a créé « Le Voyage de Chihiro » ?', options: ['Toei Animation', 'Pixar', 'Studio Ghibli', 'MAPPA'], correctIndex: 2 },
+            { question: 'Dans « Matrix », quelle pilule Neo choisit-il ?', options: ['La pilule bleue', 'La pilule rouge', 'La pilule verte', 'Les deux'], correctIndex: 1 },
+            { question: 'Quelle ville fictive est protégée par Batman ?', options: ['Metropolis', 'Central City', 'Star City', 'Gotham City'], correctIndex: 3 },
+          ],
         },
       ];
+
+      const HOW_TO_TXT = [
+        'Comment créer ton propre quiz Kakahoot (.zip)',
+        '=============================================',
+        '',
+        '1. Structure du dossier :',
+        '   mon-quiz/',
+        '   ├── quiz.json',
+        '   └── media/',
+        '       ├── photo.jpg',
+        '       ├── anim.gif',
+        '       └── clip.mp4',
+        '',
+        '2. Format de quiz.json :',
+        '   Chaque question contient :',
+        '   - "question"     : texte de la question',
+        '   - "options"      : exactement 4 choix de réponse',
+        '   - "correctIndex" : 0 = rouge ▲, 1 = bleue ◆, 2 = jaune ●, 3 = verte ■',
+        '   - "media"        : (optionnel) ex: "media/photo.jpg" ou URL https://...',
+        '',
+        '3. Formats supportés :',
+        '   - Images / GIFs : .jpg, .png, .webp, .gif, .svg',
+        '   - Vidéos        : .mp4 (recommandé iPhone & Android), .webm, .mov',
+        '',
+        '4. Zippe quiz.json et media/ ensemble, puis importe dans Kakahoot.',
+      ].join('\n');
+
+      const SAMPLE_QUIZ = LIBRARY_QUIZZES[0].questions.map(({ question, options, correctIndex }) => ({ question, options, correctIndex }));
 
       const SHAPES = ['▲', '◆', '●', '■'];
       const LETTERS = ['A', 'B', 'C', 'D'];
@@ -1417,9 +1575,18 @@
       const els = {
         globalBanner: $('globalBanner'),
         homeView: $('homeView'),
+        tabPlayBtn: $('tabPlayBtn'),
+        tabBiblioBtn: $('tabBiblioBtn'),
+        tabPlay: $('tabPlay'),
+        tabBiblio: $('tabBiblio'),
+        biblioGrid: $('biblioGrid'),
+        biblioCount: $('biblioCount'),
+        biblioImportBtn: $('biblioImportBtn'),
         roomView: $('roomView'),
         inviteBanner: $('inviteBanner'),
         nameInput: $('nameInput'),
+        playSoloBtn: $('playSoloBtn'),
+        homeSoloCount: $('homeSoloCount'),
         createBtn: $('createBtn'),
         joinForm: $('joinForm'),
         codeInput: $('codeInput'),
@@ -1532,8 +1699,11 @@
       // STATE
       // =====================================================================
       const state = {
-        role: null, // 'host' | 'guest'
+        role: null, // 'host' | 'guest' | 'solo'
         phase: 'lobby', // 'lobby' | 'question' | 'leaderboard' | 'finished'
+        activeLibraryId: null,
+        soloScore: 0,
+        soloCorrectCount: 0,
         roomCode: '',
         myName: '',
         clientKey: getClientKey(),
@@ -1877,7 +2047,185 @@
       function updateQuizCountLabels() {
         const count = String(state.quiz.length);
         els.homeQuizCount.textContent = count;
+        els.homeSoloCount.textContent = count;
         els.lobbyQuizCount.textContent = count;
+        els.biblioCount.textContent = String(LIBRARY_QUIZZES.length);
+      }
+
+      // =====================================================================
+      // BIBLIO (BUILT-IN QUIZ LIBRARY) & HOME TABS
+      // =====================================================================
+      function switchHomeTab(tab) {
+        const isBiblio = tab === 'biblio';
+        els.tabPlayBtn.classList.toggle('active', !isBiblio);
+        els.tabPlayBtn.setAttribute('aria-selected', String(!isBiblio));
+        els.tabBiblioBtn.classList.toggle('active', isBiblio);
+        els.tabBiblioBtn.setAttribute('aria-selected', String(isBiblio));
+        els.tabPlay.classList.toggle('hidden', isBiblio);
+        els.tabBiblio.classList.toggle('hidden', !isBiblio);
+        els.homeView.classList.toggle('wide', isBiblio);
+        if (isBiblio) renderBiblio();
+      }
+
+      function loadLibraryQuiz(lib, { silent = false } = {}) {
+        const encoder = new TextEncoder();
+        const questions = lib.questions.map((q) => {
+          let mediaId = null;
+          if (q.svg) {
+            const bytes = encoder.encode(q.svg.content);
+            mediaId = registerLocalMedia(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), q.svg.name, 'image/svg+xml');
+          }
+          return {
+            question: q.question,
+            options: [...q.options],
+            correctIndex: q.correctIndex,
+            mediaId,
+          };
+        });
+        state.activeLibraryId = lib.id;
+        draftQuiz = [];
+        saveQuiz(questions);
+        pruneUnusedMedia();
+        renderBiblio();
+        if (!silent) showToast(`Selected "${lib.title}" (${questions.length} Qs)`);
+      }
+
+      async function downloadLibraryZip(lib) {
+        if (typeof window.JSZip !== 'function') {
+          showToast('JSZip library failed to load.');
+          return;
+        }
+        const zip = new window.JSZip();
+        const exportQuestions = lib.questions.map((q) => {
+          if (q.svg) zip.file(`media/${q.svg.name}`, q.svg.content);
+          return {
+            question: q.question,
+            options: [...q.options],
+            correctIndex: q.correctIndex,
+            ...(q.svg ? { media: `media/${q.svg.name}` } : {}),
+          };
+        });
+        zip.file('quiz.json', JSON.stringify({ title: lib.title, questions: exportQuestions }, null, 2));
+        zip.file('HOW-TO.txt', HOW_TO_TXT);
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${lib.id}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        showToast(`Downloaded ${lib.id}.zip`);
+      }
+
+      function renderBiblio() {
+        els.biblioGrid.innerHTML = '';
+
+        // If user has a custom/imported/edited quiz active, show it first so they can also export/play it
+        if (!state.activeLibraryId && state.quiz.length > 0) {
+          const summary = getQuizMediaSummary(state.quiz);
+          const customCard = document.createElement('article');
+          customCard.className = 'quiz-card active-quiz';
+
+          const head = document.createElement('div');
+          head.className = 'quiz-card-head';
+          const pill = document.createElement('span');
+          pill.className = 'cat-pill';
+          pill.textContent = 'Custom · Active';
+          const meta = document.createElement('span');
+          meta.className = 'quiz-card-meta';
+          meta.textContent = `${state.quiz.length} Qs · ${formatMediaSummary(summary)}`;
+          head.append(pill, meta);
+
+          const title = document.createElement('h3');
+          title.className = 'quiz-card-title';
+          title.textContent = 'My Loaded Quiz';
+
+          const desc = document.createElement('p');
+          desc.className = 'quiz-card-desc';
+          desc.textContent = 'Your currently imported or edited quiz.';
+
+          const actions = document.createElement('div');
+          actions.className = 'quiz-card-actions';
+
+          const soloBtn = document.createElement('button');
+          soloBtn.type = 'button';
+          soloBtn.className = 'btn btn-success btn-sm';
+          soloBtn.textContent = 'Play Solo';
+          soloBtn.addEventListener('click', () => startSoloQuiz());
+
+          const hostBtn = document.createElement('button');
+          hostBtn.type = 'button';
+          hostBtn.className = 'btn btn-primary btn-sm';
+          hostBtn.textContent = 'Host';
+          hostBtn.addEventListener('click', () => createRoom(1));
+
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn btn-sm';
+          dlBtn.textContent = 'ZIP ↓';
+          dlBtn.title = 'Download as .zip';
+          dlBtn.addEventListener('click', () => exportQuizZip(state.quiz, 'my-quiz.zip'));
+
+          actions.append(soloBtn, hostBtn, dlBtn);
+          customCard.append(head, title, desc, actions);
+          els.biblioGrid.appendChild(customCard);
+        }
+
+        LIBRARY_QUIZZES.forEach((lib) => {
+          const isActive = state.activeLibraryId === lib.id;
+          const imgCount = lib.questions.filter((q) => q.svg).length;
+          const card = document.createElement('article');
+          card.className = `quiz-card ${isActive ? 'active-quiz' : ''}`.trim();
+
+          const head = document.createElement('div');
+          head.className = 'quiz-card-head';
+          const pill = document.createElement('span');
+          pill.className = 'cat-pill';
+          pill.textContent = isActive ? `${lib.category} · Selected` : lib.category;
+          const meta = document.createElement('span');
+          meta.className = 'quiz-card-meta';
+          meta.textContent = `${lib.questions.length} Qs${imgCount ? ` · ${imgCount} img` : ''}`;
+          head.append(pill, meta);
+
+          const title = document.createElement('h3');
+          title.className = 'quiz-card-title';
+          title.textContent = lib.title;
+
+          const desc = document.createElement('p');
+          desc.className = 'quiz-card-desc';
+          desc.textContent = lib.description;
+
+          const actions = document.createElement('div');
+          actions.className = 'quiz-card-actions';
+
+          const soloBtn = document.createElement('button');
+          soloBtn.type = 'button';
+          soloBtn.className = 'btn btn-success btn-sm';
+          soloBtn.textContent = 'Play Solo';
+          soloBtn.addEventListener('click', () => {
+            loadLibraryQuiz(lib);
+            startSoloQuiz();
+          });
+
+          const hostBtn = document.createElement('button');
+          hostBtn.type = 'button';
+          hostBtn.className = 'btn btn-primary btn-sm';
+          hostBtn.textContent = 'Host';
+          hostBtn.addEventListener('click', () => {
+            loadLibraryQuiz(lib);
+            createRoom(1);
+          });
+
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn btn-sm';
+          dlBtn.textContent = 'ZIP ↓';
+          dlBtn.title = `Download ${lib.id}.zip`;
+          dlBtn.addEventListener('click', () => downloadLibraryZip(lib));
+
+          actions.append(soloBtn, hostBtn, dlBtn);
+          card.append(head, title, desc, actions);
+          els.biblioGrid.appendChild(card);
+        });
       }
 
       function normalizeRawQuestions(rawList, resolveMediaFn) {
@@ -1964,9 +2312,11 @@
           }
 
           draftQuiz = questions.map((q) => ({ ...q, options: [...q.options] }));
+          state.activeLibraryId = null;
           saveQuiz(questions);
           pruneUnusedMedia();
           if (!els.quizModal.classList.contains('hidden')) renderQuizEditor();
+          if (!els.tabBiblio.classList.contains('hidden')) renderBiblio();
 
           const summary = getQuizMediaSummary(questions);
           let msg = `Loaded ${questions.length} Qs (${formatMediaSummary(summary)})`;
@@ -2016,38 +2366,7 @@
       }
 
       async function downloadSampleZip() {
-        if (typeof window.JSZip !== 'function') {
-          showToast('JSZip library failed to load.');
-          return;
-        }
-        const zip = new window.JSZip();
-        const marsSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0b1020"/><circle cx="60" cy="40" r="2" fill="#fff"/><circle cx="260" cy="35" r="2" fill="#fff"/><circle cx="240" cy="140" r="1.5" fill="#fff"/><circle cx="90" cy="150" r="1.5" fill="#fff"/><circle cx="160" cy="90" r="56" fill="#dc2626"/><circle cx="142" cy="76" r="12" fill="#b91c1c"/><circle cx="182" cy="108" r="16" fill="#991b1b"/><circle cx="176" cy="68" r="7" fill="#ef4444"/></svg>`;
-        const oceanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0c4a6e"/><path d="M0 100 Q40 80 80 100 T160 100 T240 100 T320 100 V180 H0 Z" fill="#0284c7"/><path d="M0 128 Q40 110 80 128 T160 128 T240 128 T320 128 V180 H0 Z" fill="#0369a1"/><circle cx="255" cy="46" r="22" fill="#facc15"/></svg>`;
-        zip.file('media/mars.svg', marsSvg);
-        zip.file('media/ocean.svg', oceanSvg);
-        const sample = {
-          questions: [
-            { question: 'Which planet is shown here?', options: ['Venus', 'Mars', 'Jupiter', 'Saturn'], correctIndex: 1, media: 'media/mars.svg' },
-            { question: 'Which ocean is the largest on Earth?', options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'], correctIndex: 3, media: 'media/ocean.svg' },
-            { question: 'What is 12 × 8?', options: ['84', '92', '96', '104'], correctIndex: 2 },
-          ],
-        };
-        zip.file('quiz.json', JSON.stringify(sample, null, 2));
-        zip.file('HOW-TO.txt', [
-          'How to build your own Kakahoot quiz ZIP:',
-          '1. Edit quiz.json (each question needs: question, options [4], correctIndex [0-3], and optional media).',
-          '2. Put images (.jpg, .png, .webp, .gif, .svg) or videos (.mp4, .webm) inside the media/ folder.',
-          '   Note: for iPhone & Android, MP4 (H.264) works best for video.',
-          '3. Zip quiz.json and the media/ folder together, then click "Import .zip / .json" in Kakahoot.',
-          '4. Use "Multi" mode to send photos/GIFs to all phones, or "Host only" when presenting videos.',
-        ].join('\n'));
-        const blob = await zip.generateAsync({ type: 'blob' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'kakahoot-sample.zip';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-        showToast('Downloaded kakahoot-sample.zip');
+        return downloadLibraryZip(LIBRARY_QUIZZES[0]);
       }
 
       let draftQuiz = [];
@@ -2383,10 +2702,10 @@
         els.phaseLeaderboard.classList.toggle('hidden', phase !== 'leaderboard');
         els.phaseFinished.classList.toggle('hidden', phase !== 'finished');
 
-        // Show QR toggle button whenever QR isn't already displayed inline (i.e. host during lobby)
-        const inlineQrShown = state.role === 'host' && phase === 'lobby';
-        els.toggleQrBtn.classList.toggle('hidden', inlineQrShown);
-        if (inlineQrShown) {
+        // Show QR toggle button whenever QR isn't already displayed inline (and never in Solo mode)
+        const hideQrToggle = state.role === 'solo' || (state.role === 'host' && phase === 'lobby');
+        els.toggleQrBtn.classList.toggle('hidden', hideQrToggle);
+        if (hideQrToggle) {
           els.qrDrawer.classList.add('hidden');
           els.toggleQrBtn.textContent = 'Show QR';
         }
@@ -2481,7 +2800,7 @@
 
         els.qMediaStage.classList.remove('hidden');
 
-        if (isHost) {
+        if (isHost || state.role === 'solo') {
           const item = mediaMeta.hostMediaId ? state.mediaStore.get(mediaMeta.hostMediaId) : null;
           if (!item) {
             els.qMediaStage.classList.add('hidden');
@@ -2580,14 +2899,17 @@
               btn.disabled = true;
               btn.classList.add(state.myChoice === i ? 'selected' : 'dimmed');
             } else {
-              btn.addEventListener('click', () => submitStudentAnswer(qPayload.questionIndex, i));
+              btn.addEventListener('click', () => {
+                if (state.role === 'solo') submitSoloAnswer(qPayload.questionIndex, i);
+                else submitStudentAnswer(qPayload.questionIndex, i);
+              });
             }
           }
           els.optionsGrid.appendChild(btn);
         });
 
         els.hostQStatus.classList.toggle('hidden', !isHost);
-        els.studentLockedBox.classList.toggle('hidden', isHost || state.myChoice === null);
+        els.studentLockedBox.classList.toggle('hidden', isHost || state.role === 'solo' || state.myChoice === null);
       }
 
       function renderLeaderboardView(payload, isHost) {
@@ -2653,9 +2975,12 @@
 
         renderLeaderboardRows(els.leaderboardList, payload.leaderboard, true);
 
-        if (isHost) {
+        const canAdvance = isHost || state.role === 'solo';
+        if (canAdvance) {
           els.nextQuestionBtn.classList.remove('hidden');
-          els.nextQuestionBtn.textContent = payload.isLast ? 'Finish & Show Podium 🏆' : 'Next Question →';
+          els.nextQuestionBtn.textContent = payload.isLast
+            ? (state.role === 'solo' ? 'See Final Score 🏆' : 'Finish & Show Podium 🏆')
+            : 'Next Question →';
           els.studentNextHint.classList.add('hidden');
         } else {
           els.nextQuestionBtn.classList.add('hidden');
@@ -2670,7 +2995,9 @@
         stopElapsedTimer();
         showPhase('finished');
 
-        if (!isHost) {
+        if (state.role === 'solo') {
+          els.finishedSub.textContent = `${state.soloCorrectCount} / ${state.quiz.length} correct · ${state.soloScore.toLocaleString()} pts`;
+        } else if (!isHost) {
           const me = leaderboard.find((r) => r.clientKey === state.clientKey);
           els.finishedSub.textContent = me
             ? `You finished #${me.rank} with ${me.score.toLocaleString()} pts!`
@@ -2710,31 +3037,38 @@
         }
 
         renderLeaderboardRows(els.finalLeaderboardList, leaderboard, false);
-        els.playAgainBtn.classList.toggle('hidden', !isHost);
-        els.studentFinishHint.classList.toggle('hidden', isHost);
+        const canRestart = isHost || state.role === 'solo';
+        els.playAgainBtn.classList.toggle('hidden', !canRestart);
+        els.playAgainBtn.textContent = state.role === 'solo' ? 'Play Again' : 'Play Again (Same Room)';
+        els.studentFinishHint.classList.toggle('hidden', canRestart);
       }
 
       function enterRoomView(code, role) {
+        const isSolo = role === 'solo';
         els.homeView.classList.add('hidden');
         els.roomView.classList.remove('hidden');
         els.reconnectBtn.classList.add('hidden');
+        els.copyCodePill.classList.toggle('hidden', isSolo);
+        els.shareBtn.classList.toggle('hidden', isSolo);
         els.shareBtn.textContent = navigator.share ? 'Share' : 'Copy Link';
-        els.roomCodeDisplay.textContent = code;
+        els.roomCodeDisplay.textContent = code || '------';
 
-        const url = getInviteUrl(code);
-        els.qrCodeText.textContent = code;
-        els.qrUrlText.textContent = url;
-        els.qrDrawerCode.textContent = code;
-        renderQrInto(els.qrBox, url);
-        renderQrInto(els.qrDrawerBox, url);
+        if (!isSolo) {
+          const url = getInviteUrl(code);
+          els.qrCodeText.textContent = code;
+          els.qrUrlText.textContent = url;
+          els.qrDrawerCode.textContent = code;
+          renderQrInto(els.qrBox, url);
+          renderQrInto(els.qrDrawerBox, url);
 
-        if (window.location.protocol === 'file:') {
-          showBanner('Opened as a local file. Host on GitHub Pages (HTTPS) so phones can scan the QR code.', 'warn');
+          if (window.location.protocol === 'file:') {
+            showBanner('Opened as a local file. Host on GitHub Pages (HTTPS) so phones can scan the QR code.', 'warn');
+          }
         }
 
         els.hostLobby.classList.toggle('hidden', role !== 'host');
-        els.studentLobby.classList.toggle('hidden', role === 'host');
-        showPhase('lobby');
+        els.studentLobby.classList.toggle('hidden', role !== 'guest');
+        showPhase(isSolo ? 'question' : 'lobby');
       }
 
       function exitRoomView() {
@@ -3322,8 +3656,103 @@
       }
 
       // =====================================================================
+      // SOLO QUIZ MODE (NO NETWORK REQUIRED)
+      // =====================================================================
+      function startSoloQuiz() {
+        if (!state.quiz.length) {
+          showToast('Add or import at least 1 question first');
+          return;
+        }
+        hideBanner();
+        state.leaving = false;
+        state.role = 'solo';
+        state.myName = sanitizeName(els.nameInput.value);
+        localStorage.setItem(STORAGE_KEY_NAME, state.myName);
+        state.soloScore = 0;
+        state.soloCorrectCount = 0;
+        state.questionIndex = 0;
+        state.myChoice = null;
+
+        enterRoomView('', 'solo');
+        setConnStatus('ok', 'Solo · 0 pts');
+        showSoloQuestion(0);
+      }
+
+      function showSoloQuestion(index) {
+        state.questionIndex = index;
+        state.questionStartedAt = Date.now();
+        state.myChoice = null;
+        const q = state.quiz[index];
+        const payload = {
+          type: 'question',
+          questionIndex: index,
+          total: state.quiz.length,
+          question: q.question,
+          options: q.options,
+          media: q.mediaId ? { hostMediaId: q.mediaId } : null,
+          startedAt: state.questionStartedAt,
+        };
+        renderQuestionView(payload, false);
+      }
+
+      function submitSoloAnswer(questionIndex, choiceIndex) {
+        if (state.myChoice !== null || questionIndex !== state.questionIndex) return;
+        state.myChoice = choiceIndex;
+        const elapsedMs = Math.max(0, Date.now() - state.questionStartedAt);
+        const q = state.quiz[questionIndex];
+        const isCorrect = choiceIndex === q.correctIndex;
+        let delta = 0;
+        if (isCorrect) {
+          const ratio = Math.max(0, 1 - elapsedMs / SPEED_WINDOW_MS);
+          delta = Math.round(500 + 500 * ratio);
+          state.soloScore += delta;
+          state.soloCorrectCount++;
+        }
+        setConnStatus('ok', `Solo · ${state.soloScore.toLocaleString()} pts`);
+
+        const counts = [0, 0, 0, 0];
+        counts[choiceIndex] = 1;
+        const leaderboard = [{
+          clientKey: state.clientKey,
+          name: state.myName,
+          score: state.soloScore,
+          delta,
+          lastCorrect: isCorrect,
+          lastAnswered: true,
+          rank: 1,
+        }];
+        renderLeaderboardView({
+          questionIndex,
+          total: state.quiz.length,
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          counts,
+          leaderboard,
+          isLast: questionIndex >= state.quiz.length - 1,
+        }, false);
+      }
+
+      function finishSoloQuiz() {
+        const leaderboard = [{
+          clientKey: state.clientKey,
+          name: state.myName,
+          score: state.soloScore,
+          delta: 0,
+          lastCorrect: false,
+          lastAnswered: true,
+          rank: 1,
+        }];
+        renderFinishedView(leaderboard, false);
+      }
+
+      // =====================================================================
       // EVENTS
       // =====================================================================
+      els.tabPlayBtn.addEventListener('click', () => switchHomeTab('play'));
+      els.tabBiblioBtn.addEventListener('click', () => switchHomeTab('biblio'));
+      els.biblioImportBtn.addEventListener('click', () => { els.quizFileInput.value = ''; els.quizFileInput.click(); });
+      els.playSoloBtn.addEventListener('click', () => startSoloQuiz());
       els.createBtn.addEventListener('click', () => createRoom(1));
       els.joinForm.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.codeInput.value); });
       els.codeInput.addEventListener('input', () => { els.codeInput.value = sanitizeCode(els.codeInput.value); });
@@ -3352,10 +3781,18 @@
       els.startQuizBtn.addEventListener('click', () => startQuestion(0));
       els.revealEarlyBtn.addEventListener('click', () => revealLeaderboard());
       els.nextQuestionBtn.addEventListener('click', () => {
+        if (state.role === 'solo') {
+          if (state.questionIndex < state.quiz.length - 1) showSoloQuestion(state.questionIndex + 1);
+          else finishSoloQuiz();
+          return;
+        }
         if (state.questionIndex < state.quiz.length - 1) startQuestion(state.questionIndex + 1);
         else finishQuiz();
       });
-      els.playAgainBtn.addEventListener('click', () => restartQuiz());
+      els.playAgainBtn.addEventListener('click', () => {
+        if (state.role === 'solo') startSoloQuiz();
+        else restartQuiz();
+      });
 
       // Media mode & import/export
       els.modeMultiBtn.addEventListener('click', () => setMediaMode('multi'));
@@ -3394,10 +3831,12 @@
           correctIndex: q.correctIndex,
           mediaId: q.mediaId || null,
         }));
+        state.activeLibraryId = null;
         saveQuiz(cleaned);
         draftQuiz = [];
         pruneUnusedMedia();
         els.quizModal.classList.add('hidden');
+        if (!els.tabBiblio.classList.contains('hidden')) renderBiblio();
         const hasLocal = getQuizMediaSummary(cleaned).hasLocal;
         showToast(hasLocal ? `Saved ${cleaned.length} Qs (export .zip to keep media)` : `Saved ${cleaned.length} question${cleaned.length === 1 ? '' : 's'}`);
       });
@@ -3427,7 +3866,11 @@
       // =====================================================================
       // INIT
       // =====================================================================
-      state.quiz = loadQuiz();
+      if (!localStorage.getItem(STORAGE_KEY_QUIZ)) {
+        loadLibraryQuiz(LIBRARY_QUIZZES[0], { silent: true });
+      } else {
+        state.quiz = loadQuiz();
+      }
       state.mediaMode = localStorage.getItem(STORAGE_KEY_MEDIA_MODE) === 'host' ? 'host' : 'multi';
       updateQuizCountLabels();
       updateMediaModeUI();
