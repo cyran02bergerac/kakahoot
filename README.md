@@ -1,5 +1,8 @@
 # Kakahoot — Live P2P Quiz with QR Code & TURN Server
 
+LINK : https://cyran02bergerac.github.io/kakahoot/
+
+
 A static single-file Kahoot-style quiz app (`index.html`) designed for **GitHub Pages**, paired with a self-hosted **TURN server** (`turn/`) so **Android and iPhone** devices can connect reliably across Wi-Fi, 4G/5G, and strict NATs.
 
 ## How the 3-step quiz works
