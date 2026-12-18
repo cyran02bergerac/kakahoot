@@ -1089,7 +1089,7 @@
 
       <div class="home-tabs" role="tablist" aria-label="Main menu">
         <button id="tabPlayBtn" class="home-tab active" type="button" role="tab" aria-selected="true">Play</button>
-        <button id="tabBiblioBtn" class="home-tab" type="button" role="tab" aria-selected="false">Biblio (<span id="biblioCount">6</span>)</button>
+        <button id="tabBiblioBtn" class="home-tab" type="button" role="tab" aria-selected="false">Biblio (<span id="biblioCount">8</span>)</button>
       </div>
 
       <section id="tabPlay" class="card">
@@ -1494,6 +1494,34 @@
         ['zm', 'Zambie'], ['zw', 'Zimbabwe'],
       ];
 
+      const ASIA_FLAGS = [
+        ['af', 'Afghanistan'], ['sa', 'Arabie saoudite'], ['am', 'Arménie'], ['az', 'Azerbaïdjan'],
+        ['bh', 'Bahreïn'], ['bd', 'Bangladesh'], ['bt', 'Bhoutan'], ['mm', 'Birmanie (Myanmar)'],
+        ['bn', 'Brunei'], ['kh', 'Cambodge'], ['cn', 'Chine'], ['kp', 'Corée du Nord'],
+        ['kr', 'Corée du Sud'], ['ae', 'Émirats arabes unis'], ['ge', 'Géorgie'], ['in', 'Inde'],
+        ['id', 'Indonésie'], ['iq', 'Irak'], ['ir', 'Iran'], ['il', 'Israël'],
+        ['jp', 'Japon'], ['jo', 'Jordanie'], ['kz', 'Kazakhstan'], ['kg', 'Kirghizistan'],
+        ['kw', 'Koweït'], ['la', 'Laos'], ['lb', 'Liban'], ['my', 'Malaisie'],
+        ['mv', 'Maldives'], ['mn', 'Mongolie'], ['np', 'Népal'], ['om', 'Oman'],
+        ['uz', 'Ouzbékistan'], ['pk', 'Pakistan'], ['ps', 'Palestine'], ['ph', 'Philippines'],
+        ['qa', 'Qatar'], ['sg', 'Singapour'], ['lk', 'Sri Lanka'], ['sy', 'Syrie'],
+        ['tj', 'Tadjikistan'], ['tw', 'Taïwan'], ['th', 'Thaïlande'], ['tl', 'Timor oriental'],
+        ['tm', 'Turkménistan'], ['tr', 'Turquie'], ['vn', 'Vietnam'], ['ye', 'Yémen'],
+      ];
+
+      const AMERICAS_FLAGS = [
+        ['ag', 'Antigua-et-Barbuda'], ['ar', 'Argentine'], ['bs', 'Bahamas'], ['bb', 'Barbade'],
+        ['bz', 'Belize'], ['bo', 'Bolivie'], ['br', 'Brésil'], ['ca', 'Canada'],
+        ['cl', 'Chili'], ['co', 'Colombie'], ['cr', 'Costa Rica'], ['cu', 'Cuba'],
+        ['dm', 'Dominique'], ['ec', 'Équateur'], ['us', 'États-Unis'], ['gd', 'Grenade'],
+        ['gt', 'Guatemala'], ['gy', 'Guyana'], ['ht', 'Haïti'], ['hn', 'Honduras'],
+        ['jm', 'Jamaïque'], ['mx', 'Mexique'], ['ni', 'Nicaragua'], ['pa', 'Panama'],
+        ['py', 'Paraguay'], ['pe', 'Pérou'], ['do', 'République dominicaine'],
+        ['kn', 'Saint-Christophe-et-Niévès'], ['lc', 'Sainte-Lucie'],
+        ['vc', 'Saint-Vincent-et-les-Grenadines'], ['sv', 'Salvador'], ['sr', 'Suriname'],
+        ['tt', 'Trinité-et-Tobago'], ['uy', 'Uruguay'], ['ve', 'Venezuela'],
+      ];
+
       function shuffleArray(arr) {
         const copy = [...arr];
         for (let i = copy.length - 1; i > 0; i--) {
@@ -1566,6 +1594,24 @@
           questionCount: AFRICA_FLAGS.length,
           imageCount: AFRICA_FLAGS.length,
           buildQuestions: () => buildFlagQuestions(AFRICA_FLAGS),
+        },
+        {
+          id: 'drapeaux-asie',
+          title: "Tous les drapeaux d'Asie",
+          category: 'Géographie',
+          description: "Les 48 drapeaux d'Asie (dont Palestine & Taïwan, sans doublon avec Chypre/Russie).",
+          questionCount: ASIA_FLAGS.length,
+          imageCount: ASIA_FLAGS.length,
+          buildQuestions: () => buildFlagQuestions(ASIA_FLAGS),
+        },
+        {
+          id: 'drapeaux-amerique',
+          title: "Tous les drapeaux d'Amérique",
+          category: 'Géographie',
+          description: "Les 35 drapeaux d'Amérique du Nord, Centrale, Caraïbes et du Sud mélangés à chaque partie.",
+          questionCount: AMERICAS_FLAGS.length,
+          imageCount: AMERICAS_FLAGS.length,
+          buildQuestions: () => buildFlagQuestions(AMERICAS_FLAGS),
         },
         {
           id: 'tech-web',
