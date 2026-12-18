@@ -885,6 +885,102 @@
       box-shadow: var(--shadow);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Media display & mode toggle */
+    .media-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      background: #090e1c;
+      border: 1px solid var(--border);
+      max-width: 100%;
+    }
+    .media-stage img,
+    .media-stage video {
+      max-width: 100%;
+      max-height: 290px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+    }
+    .media-placeholder {
+      padding: 16px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .mode-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: #0d1427;
+      border: 1px solid var(--border);
+    }
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    @media (max-width: 480px) { .mode-toggle { grid-template-columns: 1fr; } }
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .mode-btn strong { font-size: 0.86rem; color: var(--text); }
+    .mode-btn span { font-size: 0.74rem; line-height: 1.25; }
+    .mode-btn.active {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.22);
+      color: #c7d2fe;
+    }
+    .mode-btn.active strong { color: #fff; }
+    .mode-warn {
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+      color: #fde68a;
+    }
+
+    .editor-media-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .editor-media-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -938,8 +1034,12 @@
 
         <div class="stack-row">
           <button id="createBtn" class="btn btn-block" type="button">Host a New Room</button>
-          <button id="homeEditQuizBtn" class="btn btn-sm btn-block" type="button">Edit Quiz Questions (<span id="homeQuizCount">5</span>)</button>
+          <div class="row-2" style="width:100%;">
+            <button id="homeImportBtn" class="btn btn-sm" type="button">Import .zip / .json</button>
+            <button id="homeEditQuizBtn" class="btn btn-sm" type="button">Edit Quiz (<span id="homeQuizCount">5</span>)</button>
+          </div>
         </div>
+        <p id="homeQuizMeta" class="hint hidden" style="text-align:center;color:#a5f3fc;"></p>
 
         <p class="hint">
           Works peer-to-peer on the same Wi-Fi. For Android &harr; iPhone over 4G/5G, configure your TURN server in the top-right button.
@@ -1002,10 +1102,31 @@
             <div id="lobbyPlayerList" class="player-grid"></div>
             <p id="lobbyEmptyHint" class="hint">Waiting for students to join…</p>
 
+            <div class="mode-box">
+              <div class="section-title" style="margin-bottom:0;">
+                <span>Media Display Mode</span>
+                <span id="lobbyQuizMeta">Text only</span>
+              </div>
+              <div class="mode-toggle" role="group" aria-label="Media display mode">
+                <button id="modeMultiBtn" class="mode-btn active" type="button">
+                  <strong>Multi (All phones)</strong>
+                  <span>Sends photos &amp; GIFs to students</span>
+                </button>
+                <button id="modeHostBtn" class="mode-btn" type="button">
+                  <strong>Host only</strong>
+                  <span>Photos &amp; videos stay on your screen</span>
+                </button>
+              </div>
+              <p id="videoModeHint" class="mode-warn hidden"></p>
+            </div>
+
             <div class="host-launch">
-              <button id="lobbyEditQuizBtn" class="btn" type="button">
-                Edit Quiz (<span id="lobbyQuizCount">5</span> Qs)
-              </button>
+              <div class="stack-row">
+                <button id="lobbyImportBtn" class="btn btn-sm" type="button">Import .zip / .json</button>
+                <button id="lobbyEditQuizBtn" class="btn btn-sm" type="button">
+                  Edit Quiz (<span id="lobbyQuizCount">5</span>)
+                </button>
+              </div>
               <button id="startQuizBtn" class="btn btn-success btn-lg" type="button" disabled>
                 Start Quiz &rarr;
               </button>
@@ -1031,6 +1152,8 @@
         </div>
 
         <h2 id="qPrompt" class="q-prompt"></h2>
+
+        <div id="qMediaStage" class="media-stage hidden"></div>
 
         <div id="optionsGrid" class="options-grid"></div>
 
@@ -1111,13 +1234,16 @@
         <button id="closeQuizModalBtn" class="btn btn-sm" type="button">Close</button>
       </div>
       <p class="hint" style="margin-top:0;margin-bottom:14px;">
-        Select the green radio button next to the correct answer for each question. Saved in your browser.
+        Pick the green radio button for the correct answer. You can attach images, GIFs, or videos — export as <code>.zip</code> to save quizzes with media.
       </p>
       <div id="editorList"></div>
       <button id="addQuestionBtn" class="btn btn-block" type="button">+ Add Question</button>
       <div class="modal-foot">
         <div class="stack-row">
-          <button id="resetQuizBtn" class="btn btn-sm" type="button">Load Sample</button>
+          <button id="editorImportBtn" class="btn btn-sm" type="button">Import .zip</button>
+          <button id="exportQuizBtn" class="btn btn-sm" type="button">Export .zip</button>
+          <button id="sampleZipBtn" class="btn btn-sm" type="button">Sample .zip</button>
+          <button id="resetQuizBtn" class="btn btn-sm" type="button">Reset</button>
         </div>
         <button id="saveQuizBtn" class="btn btn-primary" type="button">Save Quiz</button>
       </div>
@@ -1197,10 +1323,12 @@
     </div>
   </div>
 
+  <input id="quizFileInput" type="file" accept=".zip,.json,application/zip,application/json" class="hidden" />
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     (() => {
       'use strict';
@@ -1263,9 +1391,11 @@
       const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const CODE_LENGTH = 6;
       const SPEED_WINDOW_MS = 20_000;
+      const MEDIA_CHUNK_SIZE = 48 * 1024; // 48 KB raw (~64 KB base64), safe for iOS/Android WebRTC
       const STORAGE_KEY_SETTINGS = 'kakahoot_network_settings_v1';
       const STORAGE_KEY_NAME = 'kakahoot_display_name_v1';
       const STORAGE_KEY_QUIZ = 'kakahoot_quiz_questions_v1';
+      const STORAGE_KEY_MEDIA_MODE = 'kakahoot_media_mode_v1';
       const SESSION_KEY_CLIENT = 'kakahoot_client_key_v1';
 
       // Persistent per-tab ID so reconnecting students keep their score
@@ -1292,8 +1422,10 @@
         joinForm: $('joinForm'),
         codeInput: $('codeInput'),
         joinBtn: $('joinBtn'),
+        homeImportBtn: $('homeImportBtn'),
         homeEditQuizBtn: $('homeEditQuizBtn'),
         homeQuizCount: $('homeQuizCount'),
+        homeQuizMeta: $('homeQuizMeta'),
 
         roomCodeDisplay: $('roomCodeDisplay'),
         copyCodePill: $('copyCodePill'),
@@ -1319,6 +1451,11 @@
         lobbyPlayerCount: $('lobbyPlayerCount'),
         lobbyPlayerList: $('lobbyPlayerList'),
         lobbyEmptyHint: $('lobbyEmptyHint'),
+        lobbyQuizMeta: $('lobbyQuizMeta'),
+        modeMultiBtn: $('modeMultiBtn'),
+        modeHostBtn: $('modeHostBtn'),
+        videoModeHint: $('videoModeHint'),
+        lobbyImportBtn: $('lobbyImportBtn'),
         lobbyEditQuizBtn: $('lobbyEditQuizBtn'),
         lobbyQuizCount: $('lobbyQuizCount'),
         startQuizBtn: $('startQuizBtn'),
@@ -1328,6 +1465,7 @@
         qCounter: $('qCounter'),
         qTimerBadge: $('qTimerBadge'),
         qPrompt: $('qPrompt'),
+        qMediaStage: $('qMediaStage'),
         optionsGrid: $('optionsGrid'),
         hostQStatus: $('hostQStatus'),
         hostAnswerCount: $('hostAnswerCount'),
@@ -1359,8 +1497,12 @@
         closeQuizModalBtn: $('closeQuizModalBtn'),
         editorList: $('editorList'),
         addQuestionBtn: $('addQuestionBtn'),
+        editorImportBtn: $('editorImportBtn'),
+        exportQuizBtn: $('exportQuizBtn'),
+        sampleZipBtn: $('sampleZipBtn'),
         resetQuizBtn: $('resetQuizBtn'),
         saveQuizBtn: $('saveQuizBtn'),
+        quizFileInput: $('quizFileInput'),
 
         openSettingsBtn: $('openSettingsBtn'),
         turnStatusDot: $('turnStatusDot'),
@@ -1396,6 +1538,10 @@
         // Host tracks players by clientKey so reconnects preserve score
         players: new Map(), // clientKey -> { clientKey, name, conn, connected, score, lastDelta, lastCorrect, transport }
         quiz: [],
+        mediaMode: 'multi', // 'multi' (photos/GIFs on all phones) | 'host' (all media on host screen)
+        mediaStore: new Map(), // host: mediaId -> { id, kind, mime, name, size, buffer, objectUrl, external }
+        receivedMedia: new Map(), // student: mediaId -> objectUrl
+        incomingMedia: new Map(), // student: mediaId -> { mime, kind, totalChunks, chunks, received }
         questionIndex: 0,
         questionStartedAt: 0,
         answers: new Map(), // clientKey -> { choiceIndex, elapsedMs }
@@ -1505,10 +1651,171 @@
       }
 
       // =====================================================================
-      // QUIZ STORAGE & EDITOR
+      // MEDIA STORE, ZIP IMPORT/EXPORT & QUIZ EDITOR
       // =====================================================================
+      let mediaSeq = 1;
+      const IMAGE_EXTS = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif' };
+      const VIDEO_EXTS = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg', ogg: 'video/ogg' };
+
+      function guessMediaInfo(filename, fallbackMime = '') {
+        const mime = String(fallbackMime || '').toLowerCase();
+        if (mime.startsWith('image/')) return { kind: 'image', mime };
+        if (mime.startsWith('video/')) return { kind: 'video', mime };
+        const clean = String(filename || '').split('?')[0].split('#')[0];
+        const ext = (clean.includes('.') ? clean.split('.').pop() : '').toLowerCase();
+        if (IMAGE_EXTS[ext]) return { kind: 'image', mime: IMAGE_EXTS[ext] };
+        if (VIDEO_EXTS[ext]) return { kind: 'video', mime: VIDEO_EXTS[ext] };
+        return null;
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '';
+        if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function arrayBufferSliceToBase64(buffer, offset, length) {
+        const bytes = new Uint8Array(buffer, offset, length);
+        let binary = '';
+        const step = 0x8000;
+        for (let i = 0; i < bytes.length; i += step) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+        }
+        return btoa(binary);
+      }
+
+      function base64ChunksToBlob(chunks, mime) {
+        const parts = chunks.map((b64) => {
+          const bin = atob(b64 || '');
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return arr;
+        });
+        return new Blob(parts, { type: mime || 'application/octet-stream' });
+      }
+
+      function registerLocalMedia(buffer, name, fallbackMime) {
+        const info = guessMediaInfo(name, fallbackMime);
+        if (!info) return null;
+        const id = `m${mediaSeq++}`;
+        const blob = new Blob([buffer], { type: info.mime });
+        const objectUrl = URL.createObjectURL(blob);
+        state.mediaStore.set(id, {
+          id,
+          kind: info.kind,
+          mime: info.mime,
+          name: String(name || `${id}.${info.kind}`).split('/').pop(),
+          size: buffer.byteLength,
+          buffer,
+          objectUrl,
+          external: false,
+        });
+        return id;
+      }
+
+      function registerExternalMedia(url) {
+        const trimmed = String(url || '').trim();
+        if (!trimmed) return null;
+        const info = guessMediaInfo(trimmed, trimmed.startsWith('data:') ? trimmed.slice(5, trimmed.indexOf(';')) : '') || { kind: 'image', mime: '' };
+        const id = `m${mediaSeq++}`;
+        state.mediaStore.set(id, {
+          id,
+          kind: info.kind,
+          mime: info.mime,
+          name: trimmed.startsWith('data:') ? 'embedded-media' : trimmed.split('/').pop().split('?')[0] || 'media',
+          size: 0,
+          buffer: null,
+          objectUrl: trimmed,
+          external: true,
+        });
+        return id;
+      }
+
+      function pruneUnusedMedia() {
+        const used = new Set();
+        state.quiz.forEach((q) => { if (q.mediaId) used.add(q.mediaId); });
+        draftQuiz.forEach((q) => { if (q.mediaId) used.add(q.mediaId); });
+        for (const [id, item] of state.mediaStore.entries()) {
+          if (!used.has(id)) {
+            if (!item.external && item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+            state.mediaStore.delete(id);
+          }
+        }
+      }
+
+      function clearReceivedMedia() {
+        for (const url of state.receivedMedia.values()) URL.revokeObjectURL(url);
+        state.receivedMedia.clear();
+        state.incomingMedia.clear();
+      }
+
+      function stopPlayingMedia() {
+        els.qMediaStage.querySelectorAll('video').forEach((v) => {
+          try { v.pause(); } catch {}
+        });
+      }
+
+      function getQuizMediaSummary(questions) {
+        let images = 0, videos = 0, localImages = 0, localVideos = 0;
+        for (const q of questions) {
+          if (!q.mediaId) continue;
+          const item = state.mediaStore.get(q.mediaId);
+          if (!item) continue;
+          if (item.kind === 'video') {
+            videos++;
+            if (!item.external) localVideos++;
+          } else {
+            images++;
+            if (!item.external) localImages++;
+          }
+        }
+        return { images, videos, localImages, localVideos, hasLocal: localImages + localVideos > 0, total: images + videos };
+      }
+
+      function formatMediaSummary(summary) {
+        if (summary.total === 0) return 'Text only';
+        const parts = [];
+        if (summary.images) parts.push(`${summary.images} photo${summary.images === 1 ? '' : 's'}/GIF`);
+        if (summary.videos) parts.push(`${summary.videos} video${summary.videos === 1 ? '' : 's'}`);
+        return parts.join(', ');
+      }
+
+      function updateMediaModeUI() {
+        const isHostMode = state.mediaMode === 'host';
+        els.modeMultiBtn.classList.toggle('active', !isHostMode);
+        els.modeHostBtn.classList.toggle('active', isHostMode);
+
+        const summary = getQuizMediaSummary(state.quiz);
+        const label = formatMediaSummary(summary);
+        els.lobbyQuizMeta.textContent = label;
+        if (summary.total > 0) {
+          els.homeQuizMeta.textContent = `Loaded quiz: ${state.quiz.length} Qs · ${label}${summary.hasLocal ? ' (kept for this session)' : ''}`;
+          els.homeQuizMeta.classList.remove('hidden');
+        } else {
+          els.homeQuizMeta.classList.add('hidden');
+        }
+
+        if (summary.localVideos > 0) {
+          els.videoModeHint.textContent = isHostMode
+            ? 'Host-only active: all photos, GIFs, and videos stay on your screen.'
+            : 'Quiz includes local video — Multi mode sends photos/GIFs to phones and keeps videos on your screen. Switch to Host only to keep everything on your screen.';
+          els.videoModeHint.classList.remove('hidden');
+        } else {
+          els.videoModeHint.classList.add('hidden');
+        }
+      }
+
+      function setMediaMode(mode) {
+        state.mediaMode = mode === 'host' ? 'host' : 'multi';
+        localStorage.setItem(STORAGE_KEY_MEDIA_MODE, state.mediaMode);
+        updateMediaModeUI();
+        if (state.role === 'host' && state.mediaMode === 'multi') {
+          preloadMediaForAll(state.phase === 'lobby' ? 0 : state.questionIndex);
+        }
+      }
+
       function cloneSampleQuiz() {
-        return SAMPLE_QUIZ.map((q) => ({ ...q, options: [...q.options] }));
+        return SAMPLE_QUIZ.map((q) => ({ ...q, options: [...q.options], mediaId: null }));
       }
 
       function loadQuiz() {
@@ -1523,6 +1830,7 @@
               question: q.question.trim() || 'Untitled question',
               options: q.options.map((o, i) => String(o || '').trim() || `Option ${LETTERS[i]}`),
               correctIndex: Math.min(3, Math.max(0, Number(q.correctIndex) || 0)),
+              mediaId: q.mediaUrl ? registerExternalMedia(q.mediaUrl) : null,
             }));
           return valid.length ? valid : cloneSampleQuiz();
         } catch {
@@ -1530,17 +1838,212 @@
         }
       }
 
-      function saveQuiz(questions) {
-        localStorage.setItem(STORAGE_KEY_QUIZ, JSON.stringify(questions));
+      function saveQuiz(questions, { skipLocalStorageWarning = false } = {}) {
         state.quiz = questions;
+        const summary = getQuizMediaSummary(questions);
+        if (!summary.hasLocal) {
+          try {
+            const serializable = questions.map((q) => {
+              const item = q.mediaId ? state.mediaStore.get(q.mediaId) : null;
+              return {
+                question: q.question,
+                options: q.options,
+                correctIndex: q.correctIndex,
+                ...(item && item.external ? { mediaUrl: item.objectUrl } : {}),
+              };
+            });
+            localStorage.setItem(STORAGE_KEY_QUIZ, JSON.stringify(serializable));
+          } catch {}
+        } else if (!skipLocalStorageWarning) {
+          // Local binary media stays in RAM for the session; user can Export .zip to keep it
+        }
         updateQuizCountLabels();
-        if (state.role === 'host' && state.phase === 'lobby') renderHostLobby();
+        updateMediaModeUI();
+        if (state.role === 'host') {
+          for (const p of state.players.values()) {
+            if (p.sentMedia) p.sentMedia.clear();
+          }
+          if (state.phase === 'lobby') {
+            renderHostLobby();
+            if (state.mediaMode === 'multi') preloadMediaForAll(0);
+          }
+        }
       }
 
       function updateQuizCountLabels() {
         const count = String(state.quiz.length);
         els.homeQuizCount.textContent = count;
         els.lobbyQuizCount.textContent = count;
+      }
+
+      function normalizeRawQuestions(rawList, resolveMediaFn) {
+        if (!Array.isArray(rawList) || rawList.length === 0) {
+          throw new Error('Quiz JSON must contain a non-empty questions array.');
+        }
+        const out = [];
+        for (const q of rawList) {
+          if (!q || typeof q.question !== 'string' || !Array.isArray(q.options) || q.options.length < 2) continue;
+          const opts = [0, 1, 2, 3].map((i) => String(q.options[i] ?? '').trim() || `Option ${LETTERS[i]}`);
+          out.push({
+            question: q.question.trim() || 'Untitled question',
+            options: opts,
+            correctIndex: Math.min(3, Math.max(0, Number(q.correctIndex) || 0)),
+            mediaId: resolveMediaFn ? resolveMediaFn(q.media || q.mediaUrl || '') : null,
+          });
+        }
+        if (out.length === 0) throw new Error('No valid questions found in quiz file.');
+        return out;
+      }
+
+      async function importQuizFile(file) {
+        if (!file) return;
+        const lower = file.name.toLowerCase();
+        try {
+          let questions;
+          let missingMedia = 0;
+
+          if (lower.endsWith('.json')) {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const list = Array.isArray(parsed) ? parsed : parsed.questions;
+            questions = normalizeRawQuestions(list, (ref) => {
+              if (!ref) return null;
+              if (/^(https?:|data:)/i.test(ref)) return registerExternalMedia(ref);
+              missingMedia++;
+              return null;
+            });
+          } else if (lower.endsWith('.zip')) {
+            if (typeof window.JSZip !== 'function') {
+              showToast('JSZip library failed to load. Check internet connection.');
+              return;
+            }
+            const zip = await window.JSZip.loadAsync(file);
+            const entries = Object.keys(zip.files).filter((p) => !zip.files[p].dir && !p.startsWith('__MACOSX/'));
+            const jsonPath = entries.find((p) => p.toLowerCase() === 'quiz.json')
+              || entries.find((p) => p.toLowerCase().endsWith('/quiz.json'))
+              || entries.find((p) => p.toLowerCase().endsWith('.json'));
+            if (!jsonPath) throw new Error('No quiz.json found inside the ZIP file.');
+
+            const baseDir = jsonPath.includes('/') ? jsonPath.slice(0, jsonPath.lastIndexOf('/') + 1) : '';
+            const lowerMap = new Map(entries.map((p) => [p.toLowerCase(), p]));
+
+            const text = await zip.files[jsonPath].async('string');
+            const parsed = JSON.parse(text);
+            const list = Array.isArray(parsed) ? parsed : parsed.questions;
+            if (!Array.isArray(list) || list.length === 0) throw new Error('quiz.json has no questions.');
+
+            // Pre-extract referenced media files
+            const resolvedCache = new Map();
+            for (const q of list) {
+              const ref = String((q && (q.media || q.mediaUrl)) || '').trim();
+              if (!ref || resolvedCache.has(ref)) continue;
+              if (/^(https?:|data:)/i.test(ref)) {
+                resolvedCache.set(ref, registerExternalMedia(ref));
+                continue;
+              }
+              const norm = ref.replace(/\\/g, '/').replace(/^\.\//, '');
+              const match = lowerMap.get((baseDir + norm).toLowerCase()) || lowerMap.get(norm.toLowerCase());
+              if (!match) {
+                missingMedia++;
+                resolvedCache.set(ref, null);
+                continue;
+              }
+              const buf = await zip.files[match].async('arraybuffer');
+              const id = registerLocalMedia(buf, match);
+              if (!id) missingMedia++;
+              resolvedCache.set(ref, id);
+            }
+
+            questions = normalizeRawQuestions(list, (ref) => resolvedCache.get(String(ref || '').trim()) || null);
+          } else {
+            throw new Error('Please choose a .zip or .json file.');
+          }
+
+          draftQuiz = questions.map((q) => ({ ...q, options: [...q.options] }));
+          saveQuiz(questions);
+          pruneUnusedMedia();
+          if (!els.quizModal.classList.contains('hidden')) renderQuizEditor();
+
+          const summary = getQuizMediaSummary(questions);
+          let msg = `Loaded ${questions.length} Qs (${formatMediaSummary(summary)})`;
+          if (missingMedia) msg += ` · ${missingMedia} media missing`;
+          showToast(msg);
+        } catch (err) {
+          showBanner(`Could not import quiz: ${err.message}`, 'err');
+        }
+      }
+
+      async function exportQuizZip(questions, filename = 'kakahoot-quiz.zip') {
+        if (typeof window.JSZip !== 'function') {
+          showToast('JSZip library failed to load.');
+          return;
+        }
+        const zip = new window.JSZip();
+        const usedNames = new Set();
+        const exportQuestions = questions.map((q, idx) => {
+          const item = q.mediaId ? state.mediaStore.get(q.mediaId) : null;
+          let mediaRef = '';
+          if (item) {
+            if (item.external) {
+              mediaRef = item.objectUrl;
+            } else if (item.buffer) {
+              let safe = item.name.replace(/[^a-zA-Z0-9._-]/g, '_') || `media_${idx}`;
+              if (usedNames.has(safe)) safe = `${idx}_${safe}`;
+              usedNames.add(safe);
+              zip.file(`media/${safe}`, item.buffer);
+              mediaRef = `media/${safe}`;
+            }
+          }
+          return {
+            question: q.question.trim() || 'Untitled question',
+            options: q.options.map((o, i) => o.trim() || `Option ${LETTERS[i]}`),
+            correctIndex: q.correctIndex,
+            ...(mediaRef ? { media: mediaRef } : {}),
+          };
+        });
+        zip.file('quiz.json', JSON.stringify({ questions: exportQuestions }, null, 2));
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        showToast(`Exported ${filename}`);
+      }
+
+      async function downloadSampleZip() {
+        if (typeof window.JSZip !== 'function') {
+          showToast('JSZip library failed to load.');
+          return;
+        }
+        const zip = new window.JSZip();
+        const marsSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0b1020"/><circle cx="60" cy="40" r="2" fill="#fff"/><circle cx="260" cy="35" r="2" fill="#fff"/><circle cx="240" cy="140" r="1.5" fill="#fff"/><circle cx="90" cy="150" r="1.5" fill="#fff"/><circle cx="160" cy="90" r="56" fill="#dc2626"/><circle cx="142" cy="76" r="12" fill="#b91c1c"/><circle cx="182" cy="108" r="16" fill="#991b1b"/><circle cx="176" cy="68" r="7" fill="#ef4444"/></svg>`;
+        const oceanSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0c4a6e"/><path d="M0 100 Q40 80 80 100 T160 100 T240 100 T320 100 V180 H0 Z" fill="#0284c7"/><path d="M0 128 Q40 110 80 128 T160 128 T240 128 T320 128 V180 H0 Z" fill="#0369a1"/><circle cx="255" cy="46" r="22" fill="#facc15"/></svg>`;
+        zip.file('media/mars.svg', marsSvg);
+        zip.file('media/ocean.svg', oceanSvg);
+        const sample = {
+          questions: [
+            { question: 'Which planet is shown here?', options: ['Venus', 'Mars', 'Jupiter', 'Saturn'], correctIndex: 1, media: 'media/mars.svg' },
+            { question: 'Which ocean is the largest on Earth?', options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'], correctIndex: 3, media: 'media/ocean.svg' },
+            { question: 'What is 12 × 8?', options: ['84', '92', '96', '104'], correctIndex: 2 },
+          ],
+        };
+        zip.file('quiz.json', JSON.stringify(sample, null, 2));
+        zip.file('HOW-TO.txt', [
+          'How to build your own Kakahoot quiz ZIP:',
+          '1. Edit quiz.json (each question needs: question, options [4], correctIndex [0-3], and optional media).',
+          '2. Put images (.jpg, .png, .webp, .gif, .svg) or videos (.mp4, .webm) inside the media/ folder.',
+          '   Note: for iPhone & Android, MP4 (H.264) works best for video.',
+          '3. Zip quiz.json and the media/ folder together, then click "Import .zip / .json" in Kakahoot.',
+          '4. Use "Multi" mode to send photos/GIFs to all phones, or "Host only" when presenting videos.',
+        ].join('\n'));
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'kakahoot-sample.zip';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        showToast('Downloaded kakahoot-sample.zip');
       }
 
       let draftQuiz = [];
@@ -1579,6 +2082,50 @@
           qInput.value = q.question;
           qInput.addEventListener('input', () => { draftQuiz[qi].question = qInput.value; });
           card.appendChild(qInput);
+
+          // Per-question media attach row
+          const mediaRow = document.createElement('div');
+          mediaRow.className = 'editor-media-row';
+          const item = q.mediaId ? state.mediaStore.get(q.mediaId) : null;
+          if (item) {
+            const tag = document.createElement('span');
+            tag.className = 'editor-media-tag';
+            tag.textContent = `${item.kind === 'video' ? '🎬' : '🖼️'} ${item.name}${item.size ? ` (${formatBytes(item.size)})` : ''}`;
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'btn btn-sm btn-danger';
+            rm.style.minHeight = '28px';
+            rm.textContent = '×';
+            rm.title = 'Remove media';
+            rm.addEventListener('click', () => {
+              draftQuiz[qi].mediaId = null;
+              renderQuizEditor();
+            });
+            mediaRow.append(tag, rm);
+          } else {
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*,video/*';
+            fileInput.className = 'hidden';
+            fileInput.addEventListener('change', async () => {
+              const f = fileInput.files && fileInput.files[0];
+              if (!f) return;
+              const buf = await f.arrayBuffer();
+              const id = registerLocalMedia(buf, f.name, f.type);
+              if (!id) { showToast('Unsupported file type'); return; }
+              draftQuiz[qi].mediaId = id;
+              renderQuizEditor();
+            });
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'btn btn-sm';
+            addBtn.style.minHeight = '30px';
+            addBtn.style.fontSize = '0.78rem';
+            addBtn.textContent = '+ Attach photo / GIF / video';
+            addBtn.addEventListener('click', () => fileInput.click());
+            mediaRow.append(fileInput, addBtn);
+          }
+          card.appendChild(mediaRow);
 
           const optsWrap = document.createElement('div');
           optsWrap.className = 'editor-opts';
@@ -1824,6 +2371,7 @@
       }
 
       function showPhase(phase) {
+        if (phase !== 'question') stopPlayingMedia();
         state.phase = phase;
         updateStepper(phase);
         els.phaseLobby.classList.toggle('hidden', phase !== 'lobby');
@@ -1918,10 +2466,93 @@
         });
       }
 
+      function renderQuestionMedia(mediaMeta, isHost) {
+        stopPlayingMedia();
+        els.qMediaStage.innerHTML = '';
+
+        if (!mediaMeta) {
+          els.qMediaStage.classList.add('hidden');
+          return;
+        }
+
+        els.qMediaStage.classList.remove('hidden');
+
+        if (isHost) {
+          const item = mediaMeta.hostMediaId ? state.mediaStore.get(mediaMeta.hostMediaId) : null;
+          if (!item) {
+            els.qMediaStage.classList.add('hidden');
+            return;
+          }
+          if (item.kind === 'video') {
+            const v = document.createElement('video');
+            v.src = item.objectUrl;
+            v.controls = true;
+            v.playsInline = true;
+            v.preload = 'metadata';
+            els.qMediaStage.appendChild(v);
+          } else {
+            const img = document.createElement('img');
+            img.src = item.objectUrl;
+            img.alt = 'Question media';
+            els.qMediaStage.appendChild(img);
+          }
+          return;
+        }
+
+        // Student side
+        if (mediaMeta.hostOnly) {
+          const ph = document.createElement('div');
+          ph.className = 'media-placeholder';
+          ph.textContent = mediaMeta.kind === 'video'
+            ? '🎬 Look at the host screen to watch the video.'
+            : '🖼️ Look at the host screen to view the image.';
+          els.qMediaStage.appendChild(ph);
+          return;
+        }
+
+        if (mediaMeta.external && mediaMeta.url) {
+          if (mediaMeta.kind === 'video') {
+            const v = document.createElement('video');
+            v.src = mediaMeta.url;
+            v.controls = true;
+            v.playsInline = true;
+            v.preload = 'metadata';
+            els.qMediaStage.appendChild(v);
+          } else {
+            const img = document.createElement('img');
+            img.src = mediaMeta.url;
+            img.alt = 'Question media';
+            els.qMediaStage.appendChild(img);
+          }
+          return;
+        }
+
+        if (mediaMeta.mediaId) {
+          const url = state.receivedMedia.get(mediaMeta.mediaId);
+          if (url) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = 'Question media';
+            els.qMediaStage.appendChild(img);
+          } else {
+            const inc = state.incomingMedia.get(mediaMeta.mediaId);
+            const pct = inc && inc.totalChunks > 0 ? Math.round((inc.received / inc.totalChunks) * 100) : 0;
+            const ph = document.createElement('div');
+            ph.className = 'media-placeholder';
+            ph.textContent = pct > 0 ? `Loading image… ${pct}%` : 'Loading image from host…';
+            els.qMediaStage.appendChild(ph);
+          }
+          return;
+        }
+
+        els.qMediaStage.classList.add('hidden');
+      }
+
       function renderQuestionView(qPayload, isHost) {
         showPhase('question');
         els.qCounter.textContent = `Question ${qPayload.questionIndex + 1} of ${qPayload.total}`;
         els.qPrompt.textContent = qPayload.question;
+        renderQuestionMedia(qPayload.media || null, isHost);
         startElapsedTimer(qPayload.startedAt || Date.now());
 
         els.optionsGrid.innerHTML = '';
@@ -2124,6 +2755,8 @@
         state.role = null;
         state.roomCode = '';
 
+        stopPlayingMedia();
+        clearReceivedMedia();
         els.qrDrawer.classList.add('hidden');
         els.roomView.classList.add('hidden');
         els.homeView.classList.remove('hidden');
@@ -2188,6 +2821,85 @@
         broadcast({ type: 'lobby', players });
       }
 
+      function buildStudentMediaMeta(q) {
+        if (!q || !q.mediaId) return null;
+        const item = state.mediaStore.get(q.mediaId);
+        if (!item) return null;
+        if (state.mediaMode === 'host') {
+          return { hostOnly: true, kind: item.kind, hostMediaId: item.id };
+        }
+        if (item.external) {
+          return { external: true, kind: item.kind, url: item.objectUrl, hostMediaId: item.id };
+        }
+        // In Multi mode, keep local videos on host screen so mobile/TURN isn't overloaded
+        if (item.kind === 'video') {
+          return { hostOnly: true, kind: 'video', hostMediaId: item.id };
+        }
+        return { mediaId: item.id, kind: item.kind, mime: item.mime, size: item.size, hostMediaId: item.id };
+      }
+
+      async function waitForBufferDrain(conn) {
+        const dc = conn && conn.dataChannel;
+        if (!dc) return;
+        let waited = 0;
+        while (dc.bufferedAmount > 256 * 1024 && conn.open && waited < 4000) {
+          await new Promise((r) => setTimeout(r, 25));
+          waited += 25;
+        }
+      }
+
+      async function sendMediaToPlayer(player, mediaId) {
+        if (!mediaId || !player || !player.connected || !player.conn || !player.conn.open) return;
+        if (!player.sentMedia) player.sentMedia = new Set();
+        if (!player.sendingMedia) player.sendingMedia = new Set();
+        if (player.sentMedia.has(mediaId) || player.sendingMedia.has(mediaId)) return;
+
+        const item = state.mediaStore.get(mediaId);
+        if (!item || item.external || item.kind === 'video' || !item.buffer) return;
+
+        player.sendingMedia.add(mediaId);
+        const conn = player.conn;
+        try {
+          const totalBytes = item.buffer.byteLength;
+          const totalChunks = Math.max(1, Math.ceil(totalBytes / MEDIA_CHUNK_SIZE));
+          conn.send({ type: 'media-start', mediaId, mime: item.mime, kind: item.kind, totalChunks, size: totalBytes });
+
+          for (let i = 0; i < totalChunks; i++) {
+            if (!conn.open || player.conn !== conn) return;
+            await waitForBufferDrain(conn);
+            if (!conn.open || player.conn !== conn) return;
+            const offset = i * MEDIA_CHUNK_SIZE;
+            const len = Math.min(MEDIA_CHUNK_SIZE, totalBytes - offset);
+            const data = arrayBufferSliceToBase64(item.buffer, offset, len);
+            conn.send({ type: 'media-chunk', mediaId, index: i, data });
+          }
+
+          if (conn.open && player.conn === conn) {
+            conn.send({ type: 'media-end', mediaId });
+            player.sentMedia.add(mediaId);
+          }
+        } catch {
+          // Ignore transient send errors; player can reconnect if dropped
+        } finally {
+          player.sendingMedia.delete(mediaId);
+        }
+      }
+
+      function preloadMediaForPlayer(player, index) {
+        if (state.mediaMode !== 'multi') return;
+        const q = state.quiz[index];
+        if (q && q.mediaId) sendMediaToPlayer(player, q.mediaId);
+      }
+
+      function preloadMediaForAll(startIndex) {
+        if (state.mediaMode !== 'multi') return;
+        const active = connectedPlayers();
+        for (const p of active) {
+          preloadMediaForPlayer(p, startIndex);
+          if (startIndex + 1 < state.quiz.length) preloadMediaForPlayer(p, startIndex + 1);
+        }
+      }
+
       function makeQuestionPayload() {
         const q = state.quiz[state.questionIndex];
         return {
@@ -2196,6 +2908,7 @@
           total: state.quiz.length,
           question: q.question,
           options: q.options, // Note: correctIndex is intentionally NOT sent!
+          media: buildStudentMediaMeta(q),
           startedAt: state.questionStartedAt,
         };
       }
@@ -2237,6 +2950,7 @@
         renderQuestionView(payload, true);
         broadcast(payload);
         updateHostAnswerProgress();
+        preloadMediaForAll(index);
       }
 
       function revealLeaderboard() {
@@ -2347,19 +3061,22 @@
 
             const existing = state.players.get(key);
             const player = existing
-              ? Object.assign(existing, { name, conn, connected: true })
-              : { clientKey: key, name, conn, connected: true, score: 0, lastDelta: 0, lastCorrect: false, transport: '' };
+              ? Object.assign(existing, { name, conn, connected: true, sentMedia: new Set(), sendingMedia: new Set() })
+              : { clientKey: key, name, conn, connected: true, score: 0, lastDelta: 0, lastCorrect: false, transport: '', sentMedia: new Set(), sendingMedia: new Set() };
             state.players.set(key, player);
 
             // Sync current phase to this student
             if (state.phase === 'lobby') {
               broadcastLobby();
+              preloadMediaForPlayer(player, 0);
             } else if (state.phase === 'question') {
               const prevAns = state.answers.get(key);
               sendTo(player, {
                 ...makeQuestionPayload(),
                 alreadyAnswered: prevAns ? prevAns.choiceIndex : null,
               });
+              preloadMediaForPlayer(player, state.questionIndex);
+              if (state.questionIndex + 1 < state.quiz.length) preloadMediaForPlayer(player, state.questionIndex + 1);
               updateHostAnswerProgress();
               setConnStatus('ok', `Host · ${connectedPlayers().length} student${connectedPlayers().length === 1 ? '' : 's'}`);
             } else if (state.phase === 'leaderboard' && state.lastReveal) {
@@ -2481,6 +3198,7 @@
         state.roomCode = code;
         state.myName = myName;
         state.myChoice = null;
+        clearReceivedMedia();
 
         enterRoomView(code, 'guest');
         els.studentLobbyPlayers.innerHTML = '';
@@ -2539,6 +3257,39 @@
               renderLeaderboardView(data, false);
             } else if (data.type === 'finished') {
               renderFinishedView(data.leaderboard || [], false);
+            } else if (data.type === 'media-start' && data.mediaId) {
+              if (!state.receivedMedia.has(data.mediaId)) {
+                state.incomingMedia.set(data.mediaId, {
+                  mime: data.mime || 'image/png',
+                  kind: data.kind || 'image',
+                  totalChunks: Math.max(1, Number(data.totalChunks) || 1),
+                  chunks: new Array(Math.max(1, Number(data.totalChunks) || 1)),
+                  received: 0,
+                });
+                if (state.phase === 'question' && state.currentQuestion && state.currentQuestion.media && state.currentQuestion.media.mediaId === data.mediaId) {
+                  renderQuestionMedia(state.currentQuestion.media, false);
+                }
+              }
+            } else if (data.type === 'media-chunk' && data.mediaId) {
+              const inc = state.incomingMedia.get(data.mediaId);
+              if (inc && typeof data.index === 'number' && inc.chunks[data.index] === undefined) {
+                inc.chunks[data.index] = data.data;
+                inc.received++;
+                if (state.phase === 'question' && state.currentQuestion && state.currentQuestion.media && state.currentQuestion.media.mediaId === data.mediaId) {
+                  const ph = els.qMediaStage.querySelector('.media-placeholder');
+                  if (ph) ph.textContent = `Loading image… ${Math.round((inc.received / inc.totalChunks) * 100)}%`;
+                }
+              }
+            } else if (data.type === 'media-end' && data.mediaId) {
+              const inc = state.incomingMedia.get(data.mediaId);
+              if (inc && inc.received >= inc.totalChunks) {
+                const blob = base64ChunksToBlob(inc.chunks, inc.mime);
+                state.receivedMedia.set(data.mediaId, URL.createObjectURL(blob));
+              }
+              state.incomingMedia.delete(data.mediaId);
+              if (state.phase === 'question' && state.currentQuestion && state.currentQuestion.media && state.currentQuestion.media.mediaId === data.mediaId) {
+                renderQuestionMedia(state.currentQuestion.media, false);
+              }
             }
           });
 
@@ -2602,13 +3353,27 @@
       });
       els.playAgainBtn.addEventListener('click', () => restartQuiz());
 
+      // Media mode & import/export
+      els.modeMultiBtn.addEventListener('click', () => setMediaMode('multi'));
+      els.modeHostBtn.addEventListener('click', () => setMediaMode('host'));
+      const triggerImport = () => { els.quizFileInput.value = ''; els.quizFileInput.click(); };
+      els.homeImportBtn.addEventListener('click', triggerImport);
+      els.lobbyImportBtn.addEventListener('click', triggerImport);
+      els.editorImportBtn.addEventListener('click', triggerImport);
+      els.quizFileInput.addEventListener('change', () => {
+        const f = els.quizFileInput.files && els.quizFileInput.files[0];
+        if (f) importQuizFile(f);
+      });
+      els.exportQuizBtn.addEventListener('click', () => exportQuizZip(draftQuiz));
+      els.sampleZipBtn.addEventListener('click', () => downloadSampleZip());
+
       // Quiz editor modal
       els.homeEditQuizBtn.addEventListener('click', openQuizEditor);
       els.lobbyEditQuizBtn.addEventListener('click', openQuizEditor);
-      els.closeQuizModalBtn.addEventListener('click', () => els.quizModal.classList.add('hidden'));
-      els.quizModal.addEventListener('click', (e) => { if (e.target === els.quizModal) els.quizModal.classList.add('hidden'); });
+      els.closeQuizModalBtn.addEventListener('click', () => { els.quizModal.classList.add('hidden'); draftQuiz = []; pruneUnusedMedia(); });
+      els.quizModal.addEventListener('click', (e) => { if (e.target === els.quizModal) { els.quizModal.classList.add('hidden'); draftQuiz = []; pruneUnusedMedia(); } });
       els.addQuestionBtn.addEventListener('click', () => {
-        draftQuiz.push({ question: '', options: ['', '', '', ''], correctIndex: 0 });
+        draftQuiz.push({ question: '', options: ['', '', '', ''], correctIndex: 0, mediaId: null });
         renderQuizEditor();
       });
       els.resetQuizBtn.addEventListener('click', () => {
@@ -2621,10 +3386,14 @@
           question: q.question.trim() || 'Untitled question',
           options: q.options.map((o, i) => o.trim() || `Option ${LETTERS[i]}`),
           correctIndex: q.correctIndex,
+          mediaId: q.mediaId || null,
         }));
         saveQuiz(cleaned);
+        draftQuiz = [];
+        pruneUnusedMedia();
         els.quizModal.classList.add('hidden');
-        showToast(`Saved ${cleaned.length} question${cleaned.length === 1 ? '' : 's'}`);
+        const hasLocal = getQuizMediaSummary(cleaned).hasLocal;
+        showToast(hasLocal ? `Saved ${cleaned.length} Qs (export .zip to keep media)` : `Saved ${cleaned.length} question${cleaned.length === 1 ? '' : 's'}`);
       });
 
       // Settings modal
@@ -2653,7 +3422,9 @@
       // INIT
       // =====================================================================
       state.quiz = loadQuiz();
+      state.mediaMode = localStorage.getItem(STORAGE_KEY_MEDIA_MODE) === 'host' ? 'host' : 'multi';
       updateQuizCountLabels();
+      updateMediaModeUI();
       updateTurnBadge();
 
       const savedName = localStorage.getItem(STORAGE_KEY_NAME);

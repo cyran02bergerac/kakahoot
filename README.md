@@ -8,6 +8,40 @@ A static single-file Kahoot-style quiz app (`index.html`) designed for **GitHub 
 2. **Question** — The question and 4 colored choices appear on every student's phone (the correct answer is kept private on the host). The host tracks live responses (`X / Y answered`) and automatically advances as soon as **everyone** has responded (with a **Show Leaderboard Now** button to skip AFK players).
 3. **Leaderboard** — Shows the answer breakdown bar chart, personal feedback (`+500` to `+1,000` pts with speed bonus), and ranked scores. Host clicks **Next Question** until the final question, then **Finish & Show Podium** (with **Play Again** to reuse the same room & QR code).
 
+## Importing Quizzes with Photos, GIFs & Videos
+
+Hosts can click **Import .zip / .json** (on the home screen, lobby, or inside the Quiz Editor) or attach files per question and click **Export .zip** (or **Sample .zip** for a ready-to-edit template).
+
+Expected `.zip` layout:
+
+```text
+my-quiz.zip
+├── quiz.json
+└── media/
+    ├── planet.jpg
+    ├── reaction.gif
+    └── clip.mp4
+```
+
+Example `quiz.json`:
+
+```json
+{
+  "questions": [
+    {
+      "question": "Which planet is this?",
+      "options": ["Venus", "Mars", "Jupiter", "Saturn"],
+      "correctIndex": 1,
+      "media": "media/planet.jpg"
+    }
+  ]
+}
+```
+
+### Media Display Modes (selectable in the Host Lobby)
+- **Multi (All phones)** *(default)*: sends photos & GIFs directly to every student over WebRTC (chunked & preloaded in the background). Local videos stay on the host's screen with a notice on student phones to avoid overloading mobile/TURN bandwidth.
+- **Host only**: keeps all photos, GIFs, and videos on the host's screen (ideal for videos or presenting on a projector).
+
 ## Why a separate TURN server is required
 
 GitHub Pages only hosts static files (HTML/CSS/JS) over HTTPS — it cannot run a backend or relay UDP/TCP traffic.
