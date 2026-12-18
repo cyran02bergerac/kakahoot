@@ -1,0 +1,3 @@
+# Never commit real TURN secrets
+turn/.env
+.env

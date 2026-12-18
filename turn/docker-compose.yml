@@ -1,0 +1,58 @@
+services:
+  coturn:
+    image: coturn/coturn:4.6
+    container_name: kakahoot-coturn
+    restart: unless-stopped
+    # Host networking avoids Docker's UDP proxy overhead across the relay port range (Linux VPS).
+    network_mode: host
+    command:
+      - -n
+      - --log-file=stdout
+      - --realm=${TURN_DOMAIN:?Set TURN_DOMAIN in .env}
+      - --server-name=${TURN_DOMAIN:?Set TURN_DOMAIN in .env}
+      - --external-ip=${PUBLIC_IP:?Set PUBLIC_IP in .env}
+      - --listening-port=3478
+      - --min-port=${MIN_PORT:-49152}
+      - --max-port=${MAX_PORT:-65535}
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:?Set TURN_SECRET in .env}
+      - --no-cli
+      - --no-multicast-peers
+      - --no-loopback-peers
+      - --no-tlsv1
+      - --no-tlsv1_1
+      # Block relaying to private/link-local/loopback ranges
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.255.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.0.0.0-192.0.0.255
+      - --denied-peer-ip=192.0.2.0-192.0.2.255
+      - --denied-peer-ip=192.88.99.0-192.88.99.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=198.18.0.0-198.19.255.255
+      - --denied-peer-ip=198.51.100.0-198.51.100.255
+      - --denied-peer-ip=203.0.113.0-203.0.113.255
+      - --denied-peer-ip=240.0.0.0-255.255.255.255
+
+  token-server:
+    image: node:22-alpine
+    container_name: kakahoot-turn-tokens
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./token-server.js:/app/token-server.js:ro
+    ports:
+      - "127.0.0.1:${TOKEN_PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      TURN_DOMAIN: ${TURN_DOMAIN:?Set TURN_DOMAIN in .env}
+      TURN_SECRET: ${TURN_SECRET:?Set TURN_SECRET in .env}
+      TURN_TLS_ENABLED: ${TURN_TLS_ENABLED:-false}
+      TURN_TLS_PORT: ${TURN_TLS_PORT:-5349}
+      CREDENTIAL_TTL: ${CREDENTIAL_TTL:-3600}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-*}
+    command: ["node", "token-server.js"]

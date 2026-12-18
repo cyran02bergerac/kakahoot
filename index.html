@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Kakahoot — Live P2P Quiz</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --surface-2: #1b2644;
+      --border: #2a3963;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #22d3ee;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+
+      /* Kahoot-style answer colors */
+      --opt-0: #e11d48;
+      --opt-0-dark: #9f1239;
+      --opt-1: #2563eb;
+      --opt-1-dark: #1e40af;
+      --opt-2: #d97706;
+      --opt-2-dark: #92400e;
+      --opt-3: #16a34a;
+      --opt-3-dark: #166534;
+
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(99, 102, 241, 0.24), transparent 60%),
+        radial-gradient(700px 450px at 95% 0%, rgba(34, 211, 238, 0.14), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.8);
+    }
+
+    /* Buttons & Inputs */
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      touch-action: manipulation;
+    }
+
+    .btn:hover:not(:disabled) { background: #243259; border-color: #3b4f87; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; border-color: #15803d; }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.24); }
+
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
+    .btn-lg { min-height: 52px; padding: 0 24px; font-size: 1.05rem; font-weight: 700; }
+    .btn-block { width: 100%; }
+
+    .input, .textarea {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #0d1427;
+      color: var(--text);
+      font-size: 16px; /* Prevents iOS Safari zoom on focus */
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+    }
+
+    .textarea {
+      min-height: 84px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    .label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card {
+      background: rgba(19, 27, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Status indicator dot */
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    /* Banner */
+    .banner {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+    .banner.err {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .banner.info {
+      background: rgba(34, 211, 238, 0.1);
+      border-color: rgba(34, 211, 238, 0.35);
+      color: #a5f3fc;
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Home view */
+    .home-wrap { max-width: 480px; margin: 20px auto 0; }
+    .hero { text-align: center; margin-bottom: 22px; }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.3rem); letter-spacing: -0.03em; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.98rem; line-height: 1.45; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    .join-row { display: flex; gap: 10px; }
+    .code-input {
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      font-weight: 800;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .field { margin-bottom: 14px; }
+    .stack-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Stepper (3 steps: Lobby -> Quiz -> Leaderboard) */
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .step-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(19, 27, 49, 0.7);
+      border: 1px solid var(--border);
+    }
+    .step-chip.active {
+      color: #fff;
+      background: rgba(99, 102, 241, 0.28);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
+    }
+    .step-chip.done {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.12);
+    }
+    .step-sep { color: var(--border); font-weight: 800; }
+
+    /* Room header */
+    .room-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .room-meta, .room-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.5);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    /* Lobby layout */
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 760px) { .lobby-grid { grid-template-columns: 1fr; } }
+
+    .qr-card { text-align: center; }
+    .qr-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: #ffffff;
+      border-radius: 14px;
+      margin: 8px auto 12px;
+      min-width: 232px;
+      min-height: 232px;
+    }
+    .qr-box img, .qr-box canvas { display: block; }
+    .qr-code-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 0.24em;
+      margin: 2px 0 6px;
+    }
+    .qr-url { font-size: 0.78rem; color: var(--muted); word-break: break-all; margin-bottom: 10px; }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .player-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 54px;
+    }
+    .player-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #0d1427;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .player-chip.answered {
+      border-color: rgba(34, 197, 94, 0.65);
+      background: rgba(34, 197, 94, 0.14);
+    }
+    .player-chip.me {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.2);
+    }
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.72rem;
+      color: #0b1020;
+      flex-shrink: 0;
+    }
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.p2p { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.12); }
+    .badge.relay { color: #67e8f9; border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.12); }
+    .badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.16); }
+
+    .host-launch {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .student-wait-box {
+      text-align: center;
+      padding: 36px 20px;
+    }
+    .student-wait-box h2 { margin: 0 0 8px; font-size: 1.5rem; }
+    .pulse-ring {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: rgba(99, 102, 241, 0.2);
+      border: 2px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.5); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(99, 102, 241, 0); }
+    }
+
+    /* Step 2: Question View */
+    .q-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .q-counter {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .q-prompt {
+      font-size: clamp(1.3rem, 3.8vw, 2rem);
+      font-weight: 800;
+      line-height: 1.28;
+      text-align: center;
+      margin: 10px 0 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #0d1427;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+
+    .opt-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 78px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      color: #ffffff;
+      font-size: clamp(1rem, 2.5vw, 1.18rem);
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s, filter 0.15s, opacity 0.2s, border-color 0.2s;
+      touch-action: manipulation;
+    }
+    .opt-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    .opt-btn:disabled { cursor: default; }
+
+    .opt-0 { background: var(--opt-0); border-color: var(--opt-0-dark); }
+    .opt-1 { background: var(--opt-1); border-color: var(--opt-1-dark); }
+    .opt-2 { background: var(--opt-2); border-color: var(--opt-2-dark); }
+    .opt-3 { background: var(--opt-3); border-color: var(--opt-3-dark); }
+
+    .opt-btn.dimmed { opacity: 0.35; filter: grayscale(0.35); }
+    .opt-btn.selected { border-color: #ffffff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45); }
+
+    .opt-shape {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.24);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .host-q-status {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: #0d1427;
+      border: 1px solid var(--border);
+    }
+    .host-q-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .big-count {
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .locked-card {
+      margin-top: 18px;
+      text-align: center;
+      padding: 20px;
+      border-radius: var(--radius-sm);
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+    }
+    .locked-card h3 { margin: 0 0 4px; font-size: 1.2rem; }
+    .locked-card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    /* Step 3: Leaderboard & Answer Reveal */
+    .result-banner {
+      text-align: center;
+      padding: 20px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      border: 2px solid transparent;
+    }
+    .result-banner.correct {
+      background: rgba(22, 163, 74, 0.2);
+      border-color: #22c55e;
+    }
+    .result-banner.wrong {
+      background: rgba(225, 29, 72, 0.18);
+      border-color: #ef4444;
+    }
+    .result-banner.missed {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: #f59e0b;
+    }
+    .result-banner h2 { margin: 0 0 4px; font-size: 1.65rem; }
+    .result-banner p { margin: 0; color: #e2e8f0; font-size: 0.95rem; }
+
+    .answer-bars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0 6px;
+    }
+    @media (max-width: 600px) { .answer-bars { grid-template-columns: 1fr 1fr; } }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: #0d1427;
+      border: 2px solid var(--border);
+      min-height: 110px;
+    }
+    .bar-col.is-correct {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.22);
+    }
+    .bar-col.is-wrong { opacity: 0.6; }
+    .bar-track {
+      height: 54px;
+      display: flex;
+      align-items: flex-end;
+      margin-bottom: 8px;
+    }
+    .bar-fill {
+      width: 100%;
+      min-height: 6px;
+      border-radius: 6px 6px 2px 2px;
+      transition: height 0.35s ease;
+    }
+    .bar-0 { background: var(--opt-0); }
+    .bar-1 { background: var(--opt-1); }
+    .bar-2 { background: var(--opt-2); }
+    .bar-3 { background: var(--opt-3); }
+    .bar-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bar-text {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: #0d1427;
+      border: 1px solid var(--border);
+    }
+    .lb-row.me {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.2);
+    }
+    .lb-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .rank-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+    .rank-1 { background: #eab308; color: #0b1020; }
+    .rank-2 { background: #cbd5e1; color: #0b1020; }
+    .rank-3 { background: #cd7f32; color: #0b1020; }
+    .lb-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .lb-delta { font-size: 0.82rem; font-weight: 800; color: #4ade80; }
+    .lb-score { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+    .lb-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    /* Podium (Finished) */
+    .podium {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      margin: 20px auto 24px;
+      max-width: 560px;
+      min-height: 210px;
+    }
+    .podium-slot {
+      flex: 1;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .podium-name {
+      font-weight: 800;
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .podium-score { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
+    .podium-pillar {
+      width: 100%;
+      border-radius: 12px 12px 4px 4px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12px;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #0b1020;
+    }
+    .podium-1 { height: 150px; background: linear-gradient(180deg, #facc15, #ca8a04); }
+    .podium-2 { height: 112px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+    .podium-3 { height: 86px; background: linear-gradient(180deg, #fdba74, #c2410c); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.74);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 1.15rem; }
+    .modal-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* Quiz Editor */
+    .editor-q {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: #0d1427;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .editor-q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .editor-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 560px) { .editor-opts { grid-template-columns: 1fr; } }
+    .editor-opt-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .editor-opt-row input[type="radio"] { width: 18px; height: 18px; accent-color: #22c55e; flex-shrink: 0; cursor: pointer; }
+    .editor-opt-row input[type="text"] {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .opt-tag {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: #0d1427;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .check-row input { margin-top: 3px; width: 17px; height: 17px; }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: #0d1427;
+      margin-bottom: 14px;
+    }
+    details summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; color: var(--muted); }
+    details[open] summary { margin-bottom: 12px; color: var(--text); }
+
+    .test-output {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: #090e1c;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .row-2 { grid-template-columns: 1fr; } }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      box-shadow: var(--shadow);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Kakahoot</span>
+      </div>
+      <div class="stack-row">
+        <button id="openSettingsBtn" class="btn btn-sm" type="button">
+          <span id="turnStatusDot" class="dot warn" aria-hidden="true"></span>
+          <span id="turnStatusLabel">TURN: Not set</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="globalBanner" class="banner hidden" role="status"></div>
+
+    <!-- HOME VIEW -->
+    <main id="homeView" class="home-wrap">
+      <div class="hero">
+        <h1>Live P2P Quiz Rooms</h1>
+        <p>Join with a QR code or 6-character code, answer questions on your phone, and compete on the leaderboard.</p>
+      </div>
+
+      <section class="card">
+        <div id="inviteBanner" class="banner info hidden"></div>
+
+        <div class="field">
+          <label class="label" for="nameInput">Your name</label>
+          <input id="nameInput" class="input" type="text" maxlength="24" autocomplete="nickname" placeholder="e.g. Alex" />
+        </div>
+
+        <form id="joinForm" class="join-row" autocomplete="off">
+          <input
+            id="codeInput"
+            class="input code-input"
+            type="text"
+            maxlength="6"
+            inputmode="text"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="ABC123"
+            aria-label="Room code"
+          />
+          <button id="joinBtn" class="btn btn-primary" type="submit">Join Quiz</button>
+        </form>
+
+        <div class="divider">or host a quiz</div>
+
+        <div class="stack-row">
+          <button id="createBtn" class="btn btn-block" type="button">Host a New Room</button>
+          <button id="homeEditQuizBtn" class="btn btn-sm btn-block" type="button">Edit Quiz Questions (<span id="homeQuizCount">5</span>)</button>
+        </div>
+
+        <p class="hint">
+          Works peer-to-peer on the same Wi-Fi. For Android &harr; iPhone over 4G/5G, configure your TURN server in the top-right button.
+        </p>
+      </section>
+    </main>
+
+    <!-- ROOM VIEW -->
+    <main id="roomView" class="hidden">
+      <div class="room-header">
+        <div class="room-meta">
+          <button id="copyCodePill" class="code-pill" type="button" title="Copy room code">
+            <span id="roomCodeDisplay">------</span>
+          </button>
+          <span class="status-pill">
+            <span id="connDot" class="dot warn" aria-hidden="true"></span>
+            <span id="connText">Connecting…</span>
+          </span>
+        </div>
+        <div class="room-actions">
+          <button id="toggleQrBtn" class="btn btn-sm hidden" type="button">Show QR</button>
+          <button id="shareBtn" class="btn btn-sm" type="button">Copy Link</button>
+          <button id="reconnectBtn" class="btn btn-sm btn-primary hidden" type="button">Reconnect</button>
+          <button id="leaveBtn" class="btn btn-sm btn-danger" type="button">Leave</button>
+        </div>
+      </div>
+
+      <!-- 3-Step Indicator -->
+      <nav class="stepper" aria-label="Quiz step">
+        <span id="step1Chip" class="step-chip active">1. Lobby</span>
+        <span class="step-sep">&rsaquo;</span>
+        <span id="step2Chip" class="step-chip">2. Question</span>
+        <span class="step-sep">&rsaquo;</span>
+        <span id="step3Chip" class="step-chip">3. Leaderboard</span>
+      </nav>
+
+      <!-- Floating QR drawer (when host/student toggles QR during quiz) -->
+      <section id="qrDrawer" class="card qr-card hidden" style="margin-bottom:16px;">
+        <h2 class="section-title" style="justify-content:center;">Scan to Join</h2>
+        <div id="qrDrawerBox" class="qr-box"></div>
+        <div id="qrDrawerCode" class="qr-code-text">------</div>
+      </section>
+
+      <!-- STEP 1: LOBBY -->
+      <section id="phaseLobby">
+        <div id="hostLobby" class="lobby-grid hidden">
+          <div class="card qr-card">
+            <h2 class="section-title" style="justify-content:center;">Scan to Join</h2>
+            <div id="qrBox" class="qr-box" aria-label="Room QR code"></div>
+            <div id="qrCodeText" class="qr-code-text">------</div>
+            <div id="qrUrlText" class="qr-url"></div>
+            <p class="hint" style="margin:0;">Students scan with their camera or type the code.</p>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">
+              <span>Students in Room</span>
+              <span id="lobbyPlayerCount">0</span>
+            </h2>
+            <div id="lobbyPlayerList" class="player-grid"></div>
+            <p id="lobbyEmptyHint" class="hint">Waiting for students to join…</p>
+
+            <div class="host-launch">
+              <button id="lobbyEditQuizBtn" class="btn" type="button">
+                Edit Quiz (<span id="lobbyQuizCount">5</span> Qs)
+              </button>
+              <button id="startQuizBtn" class="btn btn-success btn-lg" type="button" disabled>
+                Start Quiz &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="studentLobby" class="card student-wait-box hidden">
+          <div class="pulse-ring" aria-hidden="true">&#9889;</div>
+          <h2>You're in!</h2>
+          <p class="hint" style="font-size:1rem;margin-bottom:18px;">
+            See your name below. Waiting for the host to start the quiz…
+          </p>
+          <div id="studentLobbyPlayers" class="player-grid" style="justify-content:center;"></div>
+        </div>
+      </section>
+
+      <!-- STEP 2: QUESTION -->
+      <section id="phaseQuestion" class="card hidden">
+        <div class="q-meta">
+          <span id="qCounter" class="q-counter">Question 1 of 5</span>
+          <span id="qTimerBadge" class="status-pill">0s</span>
+        </div>
+
+        <h2 id="qPrompt" class="q-prompt"></h2>
+
+        <div id="optionsGrid" class="options-grid"></div>
+
+        <!-- Host response tracker -->
+        <div id="hostQStatus" class="host-q-status hidden">
+          <div class="host-q-top">
+            <div>
+              <div class="label" style="margin-bottom:2px;">Responses (advances when everyone answers)</div>
+              <div id="hostAnswerCount" class="big-count">0 / 0 answered</div>
+            </div>
+            <button id="revealEarlyBtn" class="btn btn-primary" type="button">Show Leaderboard Now</button>
+          </div>
+          <div class="progress-wrap">
+            <div id="hostAnswerBar" class="progress-fill"></div>
+          </div>
+          <div id="hostAnsweredChips" class="player-grid" style="margin-top:12px;min-height:0;"></div>
+        </div>
+
+        <!-- Student locked-in waiting box -->
+        <div id="studentLockedBox" class="locked-card hidden">
+          <h3>Answer locked in!</h3>
+          <p id="studentLockedProgress">Waiting for everyone else to answer…</p>
+        </div>
+      </section>
+
+      <!-- STEP 3: LEADERBOARD -->
+      <section id="phaseLeaderboard" class="hidden">
+        <div id="studentResultBanner" class="result-banner hidden">
+          <h2 id="resultTitle"></h2>
+          <p id="resultSub"></p>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title">
+            <span id="lbQuestionTitle">Answer Breakdown</span>
+            <span id="lbQuestionProgress"></span>
+          </h2>
+          <div id="answerBars" class="answer-bars"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">
+            <span>Leaderboard</span>
+            <span id="lbScoreHint">Speed bonus up to 1,000 pts</span>
+          </h2>
+          <ol id="leaderboardList" class="lb-list"></ol>
+
+          <div class="lb-actions">
+            <button id="nextQuestionBtn" class="btn btn-primary btn-lg hidden" type="button">Next Question &rarr;</button>
+            <p id="studentNextHint" class="hint hidden" style="margin:0;font-size:0.95rem;">
+              Waiting for the host to continue…
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINISH: PODIUM -->
+      <section id="phaseFinished" class="card hidden" style="text-align:center;">
+        <h2 style="margin:0 0 4px;font-size:clamp(1.6rem,4vw,2.2rem);">Quiz Finished!</h2>
+        <p id="finishedSub" class="hint" style="font-size:0.98rem;margin-top:0;">Final Standings</p>
+
+        <div id="podium" class="podium"></div>
+        <ol id="finalLeaderboardList" class="lb-list" style="text-align:left;max-width:600px;margin:0 auto;"></ol>
+
+        <div class="lb-actions" style="gap:10px;">
+          <button id="playAgainBtn" class="btn btn-success btn-lg hidden" type="button">Play Again (Same Room)</button>
+          <p id="studentFinishHint" class="hint hidden" style="margin:0;">Waiting for host to start a new game or end the room.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- QUIZ EDITOR MODAL -->
+  <div id="quizModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="quizModalTitle">Quiz Questions</h2>
+        <button id="closeQuizModalBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <p class="hint" style="margin-top:0;margin-bottom:14px;">
+        Select the green radio button next to the correct answer for each question. Saved in your browser.
+      </p>
+      <div id="editorList"></div>
+      <button id="addQuestionBtn" class="btn btn-block" type="button">+ Add Question</button>
+      <div class="modal-foot">
+        <div class="stack-row">
+          <button id="resetQuizBtn" class="btn btn-sm" type="button">Load Sample</button>
+        </div>
+        <button id="saveQuizBtn" class="btn btn-primary" type="button">Save Quiz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TURN / NETWORK SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="settingsTitle">TURN &amp; Network Settings</h2>
+        <button id="closeSettingsBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+
+      <div class="field">
+        <label class="label" for="turnUrlInput">TURN Credentials URL (Recommended)</label>
+        <input id="turnUrlInput" class="input" type="url" placeholder="https://turn.example.com/turn-credentials" />
+        <p class="hint">
+          Points to the included <code>turn/token-server.js</code> (or any API returning WebRTC <code>iceServers</code> JSON). Safe on public GitHub Pages.
+        </p>
+      </div>
+
+      <details>
+        <summary>Or enter static TURN credentials (saved locally only)</summary>
+        <div class="field">
+          <label class="label" for="staticTurnUrls">TURN URLs (one per line)</label>
+          <textarea id="staticTurnUrls" class="textarea" placeholder="turn:turn.example.com:3478?transport=udp&#10;turn:turn.example.com:3478?transport=tcp&#10;turns:turn.example.com:5349?transport=tcp"></textarea>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label class="label" for="staticTurnUser">Username</label>
+            <input id="staticTurnUser" class="input" type="text" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="label" for="staticTurnPass">Credential / Password</label>
+            <input id="staticTurnPass" class="input" type="password" autocomplete="off" />
+          </div>
+        </div>
+      </details>
+
+      <div class="field">
+        <label class="check-row">
+          <input id="forceRelayInput" type="checkbox" />
+          <span>
+            <strong>Force TURN relay only</strong><br />
+            <span class="hint" style="margin:0;">Useful for testing your TURN server when both phones are on the same Wi-Fi.</span>
+          </span>
+        </label>
+      </div>
+
+      <details>
+        <summary>Advanced: Custom PeerJS Signaling Server</summary>
+        <p class="hint" style="margin-top:0;">Leave empty to use the default public PeerJS Cloud signaling broker.</p>
+        <div class="row-2">
+          <div class="field">
+            <label class="label" for="sigHostInput">Host</label>
+            <input id="sigHostInput" class="input" type="text" placeholder="signal.example.com" />
+          </div>
+          <div class="field">
+            <label class="label" for="sigPortInput">Port</label>
+            <input id="sigPortInput" class="input" type="number" placeholder="443" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="sigPathInput">Path</label>
+          <input id="sigPathInput" class="input" type="text" placeholder="/" />
+        </div>
+      </details>
+
+      <button id="testIceBtn" class="btn btn-block" type="button">Test ICE / TURN Connectivity</button>
+      <div id="testOutput" class="test-output hidden"></div>
+
+      <div class="modal-foot">
+        <button id="resetSettingsBtn" class="btn btn-danger btn-sm" type="button">Reset</button>
+        <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // DEFAULT CONFIGURATION (safe to edit before pushing to GitHub Pages)
+      // =====================================================================
+      const DEFAULT_CONFIG = {
+        // Public HTTPS URL of your turn/token-server.js endpoint, e.g.:
+        // 'https://turn.yourdomain.com/turn-credentials'
+        turnCredentialsUrl: '',
+        // Optional custom PeerJS signaling server (leave host empty for PeerJS Cloud)
+        signalingHost: '',
+        signalingPort: '',
+        signalingPath: '/',
+        signalingSecure: true,
+        defaultStunServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' },
+        ],
+      };
+
+      const SAMPLE_QUIZ = [
+        {
+          question: 'Which planet is known as the Red Planet?',
+          options: ['Venus', 'Mars', 'Jupiter', 'Saturn'],
+          correctIndex: 1,
+        },
+        {
+          question: 'What does HTML stand for?',
+          options: [
+            'HyperText Markup Language',
+            'High-Tech Modern Language',
+            'Home Tool Markup Links',
+            'Hyperlink Text Mode Layer',
+          ],
+          correctIndex: 0,
+        },
+        {
+          question: 'Which ocean is the largest on Earth?',
+          options: ['Atlantic Ocean', 'Indian Ocean', 'Arctic Ocean', 'Pacific Ocean'],
+          correctIndex: 3,
+        },
+        {
+          question: 'What is 12 × 8?',
+          options: ['84', '92', '96', '104'],
+          correctIndex: 2,
+        },
+        {
+          question: 'Which gas do plants absorb from the atmosphere?',
+          options: ['Oxygen', 'Nitrogen', 'Carbon Dioxide', 'Helium'],
+          correctIndex: 2,
+        },
+      ];
+
+      const SHAPES = ['▲', '◆', '●', '■'];
+      const LETTERS = ['A', 'B', 'C', 'D'];
+      const ROOM_PREFIX = 'kakahoot-room-';
+      const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const CODE_LENGTH = 6;
+      const SPEED_WINDOW_MS = 20_000;
+      const STORAGE_KEY_SETTINGS = 'kakahoot_network_settings_v1';
+      const STORAGE_KEY_NAME = 'kakahoot_display_name_v1';
+      const STORAGE_KEY_QUIZ = 'kakahoot_quiz_questions_v1';
+      const SESSION_KEY_CLIENT = 'kakahoot_client_key_v1';
+
+      // Persistent per-tab ID so reconnecting students keep their score
+      function getClientKey() {
+        let key = sessionStorage.getItem(SESSION_KEY_CLIENT);
+        if (!key) {
+          key = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          sessionStorage.setItem(SESSION_KEY_CLIENT, key);
+        }
+        return key;
+      }
+
+      // =====================================================================
+      // DOM REFERENCES
+      // =====================================================================
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        globalBanner: $('globalBanner'),
+        homeView: $('homeView'),
+        roomView: $('roomView'),
+        inviteBanner: $('inviteBanner'),
+        nameInput: $('nameInput'),
+        createBtn: $('createBtn'),
+        joinForm: $('joinForm'),
+        codeInput: $('codeInput'),
+        joinBtn: $('joinBtn'),
+        homeEditQuizBtn: $('homeEditQuizBtn'),
+        homeQuizCount: $('homeQuizCount'),
+
+        roomCodeDisplay: $('roomCodeDisplay'),
+        copyCodePill: $('copyCodePill'),
+        connDot: $('connDot'),
+        connText: $('connText'),
+        toggleQrBtn: $('toggleQrBtn'),
+        shareBtn: $('shareBtn'),
+        reconnectBtn: $('reconnectBtn'),
+        leaveBtn: $('leaveBtn'),
+        step1Chip: $('step1Chip'),
+        step2Chip: $('step2Chip'),
+        step3Chip: $('step3Chip'),
+        qrDrawer: $('qrDrawer'),
+        qrDrawerBox: $('qrDrawerBox'),
+        qrDrawerCode: $('qrDrawerCode'),
+
+        phaseLobby: $('phaseLobby'),
+        hostLobby: $('hostLobby'),
+        studentLobby: $('studentLobby'),
+        qrBox: $('qrBox'),
+        qrCodeText: $('qrCodeText'),
+        qrUrlText: $('qrUrlText'),
+        lobbyPlayerCount: $('lobbyPlayerCount'),
+        lobbyPlayerList: $('lobbyPlayerList'),
+        lobbyEmptyHint: $('lobbyEmptyHint'),
+        lobbyEditQuizBtn: $('lobbyEditQuizBtn'),
+        lobbyQuizCount: $('lobbyQuizCount'),
+        startQuizBtn: $('startQuizBtn'),
+        studentLobbyPlayers: $('studentLobbyPlayers'),
+
+        phaseQuestion: $('phaseQuestion'),
+        qCounter: $('qCounter'),
+        qTimerBadge: $('qTimerBadge'),
+        qPrompt: $('qPrompt'),
+        optionsGrid: $('optionsGrid'),
+        hostQStatus: $('hostQStatus'),
+        hostAnswerCount: $('hostAnswerCount'),
+        hostAnswerBar: $('hostAnswerBar'),
+        hostAnsweredChips: $('hostAnsweredChips'),
+        revealEarlyBtn: $('revealEarlyBtn'),
+        studentLockedBox: $('studentLockedBox'),
+        studentLockedProgress: $('studentLockedProgress'),
+
+        phaseLeaderboard: $('phaseLeaderboard'),
+        studentResultBanner: $('studentResultBanner'),
+        resultTitle: $('resultTitle'),
+        resultSub: $('resultSub'),
+        lbQuestionTitle: $('lbQuestionTitle'),
+        lbQuestionProgress: $('lbQuestionProgress'),
+        answerBars: $('answerBars'),
+        leaderboardList: $('leaderboardList'),
+        nextQuestionBtn: $('nextQuestionBtn'),
+        studentNextHint: $('studentNextHint'),
+
+        phaseFinished: $('phaseFinished'),
+        finishedSub: $('finishedSub'),
+        podium: $('podium'),
+        finalLeaderboardList: $('finalLeaderboardList'),
+        playAgainBtn: $('playAgainBtn'),
+        studentFinishHint: $('studentFinishHint'),
+
+        quizModal: $('quizModal'),
+        closeQuizModalBtn: $('closeQuizModalBtn'),
+        editorList: $('editorList'),
+        addQuestionBtn: $('addQuestionBtn'),
+        resetQuizBtn: $('resetQuizBtn'),
+        saveQuizBtn: $('saveQuizBtn'),
+
+        openSettingsBtn: $('openSettingsBtn'),
+        turnStatusDot: $('turnStatusDot'),
+        turnStatusLabel: $('turnStatusLabel'),
+        settingsModal: $('settingsModal'),
+        closeSettingsBtn: $('closeSettingsBtn'),
+        turnUrlInput: $('turnUrlInput'),
+        staticTurnUrls: $('staticTurnUrls'),
+        staticTurnUser: $('staticTurnUser'),
+        staticTurnPass: $('staticTurnPass'),
+        forceRelayInput: $('forceRelayInput'),
+        sigHostInput: $('sigHostInput'),
+        sigPortInput: $('sigPortInput'),
+        sigPathInput: $('sigPathInput'),
+        testIceBtn: $('testIceBtn'),
+        testOutput: $('testOutput'),
+        resetSettingsBtn: $('resetSettingsBtn'),
+        saveSettingsBtn: $('saveSettingsBtn'),
+        toast: $('toast'),
+      };
+
+      // =====================================================================
+      // STATE
+      // =====================================================================
+      const state = {
+        role: null, // 'host' | 'guest'
+        phase: 'lobby', // 'lobby' | 'question' | 'leaderboard' | 'finished'
+        roomCode: '',
+        myName: '',
+        clientKey: getClientKey(),
+        peer: null,
+        hostConn: null,
+        // Host tracks players by clientKey so reconnects preserve score
+        players: new Map(), // clientKey -> { clientKey, name, conn, connected, score, lastDelta, lastCorrect, transport }
+        quiz: [],
+        questionIndex: 0,
+        questionStartedAt: 0,
+        answers: new Map(), // clientKey -> { choiceIndex, elapsedMs }
+        lastReveal: null,
+        // Student local state
+        myChoice: null,
+        currentQuestion: null,
+        // Timers
+        elapsedTimer: null,
+        statsTimer: null,
+        connectTimer: null,
+        advanceTimer: null,
+        leaving: false,
+      };
+
+      let toastTimer = null;
+
+      // =====================================================================
+      // UTILITIES
+      // =====================================================================
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+      }
+
+      function showBanner(text, type = 'warn') {
+        els.globalBanner.textContent = text;
+        els.globalBanner.className = `banner ${type === 'err' ? 'err' : type === 'info' ? 'info' : ''}`.trim();
+      }
+
+      function hideBanner() {
+        els.globalBanner.classList.add('hidden');
+      }
+
+      function generateRoomCode() {
+        const bytes = new Uint8Array(CODE_LENGTH);
+        crypto.getRandomValues(bytes);
+        let code = '';
+        for (let i = 0; i < CODE_LENGTH; i++) {
+          code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+        }
+        return code;
+      }
+
+      function sanitizeCode(raw) {
+        return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
+      }
+
+      function sanitizeName(raw) {
+        const trimmed = String(raw || '').trim().slice(0, 24);
+        return trimmed || `Student ${Math.floor(100 + Math.random() * 900)}`;
+      }
+
+      function getInviteUrl(code) {
+        const url = new URL(window.location.href);
+        url.search = '';
+        url.hash = '';
+        url.searchParams.set('room', code);
+        return url.toString();
+      }
+
+      function setConnStatus(kind, text) {
+        els.connDot.className = `dot ${kind}`;
+        els.connText.textContent = text;
+      }
+
+      function setBusy(busy) {
+        els.createBtn.disabled = busy;
+        els.joinBtn.disabled = busy;
+      }
+
+      async function copyText(text, label) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`${label} copied`);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(`${label} copied`);
+        }
+      }
+
+      function renderQrInto(container, text) {
+        container.innerHTML = '';
+        if (typeof window.QRCode === 'function') {
+          new window.QRCode(container, {
+            text,
+            width: 200,
+            height: 200,
+            colorDark: '#0b1020',
+            colorLight: '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel.M,
+          });
+        } else {
+          container.style.color = '#0b1020';
+          container.style.fontSize = '0.85rem';
+          container.textContent = 'QR library offline. Share the code or link.';
+        }
+      }
+
+      // =====================================================================
+      // QUIZ STORAGE & EDITOR
+      // =====================================================================
+      function cloneSampleQuiz() {
+        return SAMPLE_QUIZ.map((q) => ({ ...q, options: [...q.options] }));
+      }
+
+      function loadQuiz() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_QUIZ);
+          if (!raw) return cloneSampleQuiz();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed) || parsed.length === 0) return cloneSampleQuiz();
+          const valid = parsed
+            .filter((q) => q && typeof q.question === 'string' && Array.isArray(q.options) && q.options.length === 4)
+            .map((q) => ({
+              question: q.question.trim() || 'Untitled question',
+              options: q.options.map((o, i) => String(o || '').trim() || `Option ${LETTERS[i]}`),
+              correctIndex: Math.min(3, Math.max(0, Number(q.correctIndex) || 0)),
+            }));
+          return valid.length ? valid : cloneSampleQuiz();
+        } catch {
+          return cloneSampleQuiz();
+        }
+      }
+
+      function saveQuiz(questions) {
+        localStorage.setItem(STORAGE_KEY_QUIZ, JSON.stringify(questions));
+        state.quiz = questions;
+        updateQuizCountLabels();
+        if (state.role === 'host' && state.phase === 'lobby') renderHostLobby();
+      }
+
+      function updateQuizCountLabels() {
+        const count = String(state.quiz.length);
+        els.homeQuizCount.textContent = count;
+        els.lobbyQuizCount.textContent = count;
+      }
+
+      let draftQuiz = [];
+
+      function renderQuizEditor() {
+        els.editorList.innerHTML = '';
+        draftQuiz.forEach((q, qi) => {
+          const card = document.createElement('div');
+          card.className = 'editor-q';
+
+          const head = document.createElement('div');
+          head.className = 'editor-q-head';
+          const title = document.createElement('span');
+          title.className = 'label';
+          title.style.margin = '0';
+          title.textContent = `Question ${qi + 1}`;
+          head.appendChild(title);
+
+          if (draftQuiz.length > 1) {
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'btn btn-danger btn-sm';
+            del.textContent = 'Remove';
+            del.addEventListener('click', () => {
+              draftQuiz.splice(qi, 1);
+              renderQuizEditor();
+            });
+            head.appendChild(del);
+          }
+          card.appendChild(head);
+
+          const qInput = document.createElement('input');
+          qInput.type = 'text';
+          qInput.className = 'input';
+          qInput.placeholder = 'Enter question text…';
+          qInput.value = q.question;
+          qInput.addEventListener('input', () => { draftQuiz[qi].question = qInput.value; });
+          card.appendChild(qInput);
+
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'editor-opts';
+          q.options.forEach((opt, oi) => {
+            const row = document.createElement('div');
+            row.className = 'editor-opt-row';
+
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = `correct-${qi}`;
+            radio.checked = q.correctIndex === oi;
+            radio.title = `Mark option ${LETTERS[oi]} as correct`;
+            radio.addEventListener('change', () => { draftQuiz[qi].correctIndex = oi; });
+
+            const tag = document.createElement('span');
+            tag.className = `opt-tag bar-${oi}`;
+            tag.textContent = SHAPES[oi];
+
+            const oInput = document.createElement('input');
+            oInput.type = 'text';
+            oInput.placeholder = `Option ${LETTERS[oi]}`;
+            oInput.value = opt;
+            oInput.addEventListener('input', () => { draftQuiz[qi].options[oi] = oInput.value; });
+
+            row.append(radio, tag, oInput);
+            optsWrap.appendChild(row);
+          });
+          card.appendChild(optsWrap);
+          els.editorList.appendChild(card);
+        });
+      }
+
+      function openQuizEditor() {
+        draftQuiz = state.quiz.map((q) => ({ ...q, options: [...q.options] }));
+        renderQuizEditor();
+        els.quizModal.classList.remove('hidden');
+      }
+
+      // =====================================================================
+      // SETTINGS & ICE / TURN RESOLUTION
+      // =====================================================================
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+          if (!raw) return { ...DEFAULT_CONFIG, staticTurnUrls: '', staticTurnUser: '', staticTurnPass: '', forceRelay: false };
+          const parsed = JSON.parse(raw);
+          return {
+            turnCredentialsUrl: parsed.turnCredentialsUrl ?? DEFAULT_CONFIG.turnCredentialsUrl,
+            staticTurnUrls: parsed.staticTurnUrls ?? '',
+            staticTurnUser: parsed.staticTurnUser ?? '',
+            staticTurnPass: parsed.staticTurnPass ?? '',
+            forceRelay: Boolean(parsed.forceRelay),
+            signalingHost: parsed.signalingHost ?? DEFAULT_CONFIG.signalingHost,
+            signalingPort: parsed.signalingPort ?? DEFAULT_CONFIG.signalingPort,
+            signalingPath: parsed.signalingPath ?? DEFAULT_CONFIG.signalingPath,
+            signalingSecure: parsed.signalingSecure ?? DEFAULT_CONFIG.signalingSecure,
+          };
+        } catch {
+          return { ...DEFAULT_CONFIG, staticTurnUrls: '', staticTurnUser: '', staticTurnPass: '', forceRelay: false };
+        }
+      }
+
+      function saveSettings(settings) {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+        updateTurnBadge();
+      }
+
+      function updateTurnBadge() {
+        const s = loadSettings();
+        const hasTurn = Boolean(s.turnCredentialsUrl.trim() || s.staticTurnUrls.trim());
+        els.turnStatusDot.className = `dot ${hasTurn ? 'ok' : 'warn'}`;
+        els.turnStatusLabel.textContent = hasTurn ? (s.forceRelay ? 'TURN: Relay Only' : 'TURN: Ready') : 'TURN: Not set';
+      }
+
+      function populateSettingsForm() {
+        const s = loadSettings();
+        els.turnUrlInput.value = s.turnCredentialsUrl;
+        els.staticTurnUrls.value = s.staticTurnUrls;
+        els.staticTurnUser.value = s.staticTurnUser;
+        els.staticTurnPass.value = s.staticTurnPass;
+        els.forceRelayInput.checked = s.forceRelay;
+        els.sigHostInput.value = s.signalingHost;
+        els.sigPortInput.value = s.signalingPort;
+        els.sigPathInput.value = s.signalingPath || '/';
+        els.testOutput.classList.add('hidden');
+      }
+
+      function readSettingsForm() {
+        return {
+          turnCredentialsUrl: els.turnUrlInput.value.trim(),
+          staticTurnUrls: els.staticTurnUrls.value.trim(),
+          staticTurnUser: els.staticTurnUser.value.trim(),
+          staticTurnPass: els.staticTurnPass.value,
+          forceRelay: els.forceRelayInput.checked,
+          signalingHost: els.sigHostInput.value.trim(),
+          signalingPort: els.sigPortInput.value.trim(),
+          signalingPath: els.sigPathInput.value.trim() || '/',
+          signalingSecure: true,
+        };
+      }
+
+      async function resolveRtcConfig(settings) {
+        const iceServers = settings.forceRelay ? [] : [...DEFAULT_CONFIG.defaultStunServers];
+        const warnings = [];
+
+        if (settings.turnCredentialsUrl) {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 7000);
+            const res = await fetch(settings.turnCredentialsUrl, { cache: 'no-store', signal: controller.signal });
+            clearTimeout(timer);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : Array.isArray(data.iceServers) ? data.iceServers : null;
+            if (!list) throw new Error('Response JSON must be an array or { iceServers: [...] }');
+            iceServers.push(...list);
+          } catch (err) {
+            warnings.push(`Could not fetch TURN credentials (${err.message}).`);
+          }
+        }
+
+        if (settings.staticTurnUrls) {
+          const urls = settings.staticTurnUrls.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (urls.length > 0) {
+            const entry = { urls };
+            if (settings.staticTurnUser) entry.username = settings.staticTurnUser;
+            if (settings.staticTurnPass) entry.credential = settings.staticTurnPass;
+            iceServers.push(entry);
+          }
+        }
+
+        if (settings.forceRelay && !iceServers.some((s) => String(s.urls).includes('turn:') || String(s.urls).includes('turns:'))) {
+          warnings.push('Force relay is enabled, but no TURN server is configured.');
+        }
+
+        return {
+          rtcConfig: { iceServers, iceTransportPolicy: settings.forceRelay ? 'relay' : 'all' },
+          warnings,
+        };
+      }
+
+      function buildPeerOptions(settings, rtcConfig) {
+        const opts = { debug: 0, config: rtcConfig };
+        if (settings.signalingHost) {
+          opts.host = settings.signalingHost;
+          opts.port = Number(settings.signalingPort) || 443;
+          opts.path = settings.signalingPath || '/';
+          opts.secure = opts.port === 443 ? true : Boolean(settings.signalingSecure);
+        }
+        return opts;
+      }
+
+      async function runIceTest() {
+        els.testIceBtn.disabled = true;
+        els.testOutput.classList.remove('hidden');
+        els.testOutput.textContent = 'Resolving ICE servers and gathering candidates…';
+
+        const settings = readSettingsForm();
+        const { rtcConfig, warnings } = await resolveRtcConfig(settings);
+        const lines = [];
+        if (warnings.length) lines.push(...warnings.map((w) => `WARN: ${w}`), '');
+
+        const started = performance.now();
+        const counts = { host: 0, srflx: 0, prflx: 0, relay: 0 };
+        const relays = new Set();
+        const errors = [];
+
+        try {
+          const pc = new RTCPeerConnection(rtcConfig);
+          pc.createDataChannel('ice-test');
+          await new Promise((resolve) => {
+            const done = () => { clearTimeout(timeout); resolve(); };
+            const timeout = setTimeout(done, 5500);
+            pc.onicecandidate = (ev) => {
+              if (!ev.candidate) return done();
+              const c = ev.candidate;
+              if (c.type && counts[c.type] !== undefined) counts[c.type]++;
+              if (c.type === 'relay') relays.add(`${c.protocol || '?'} ${c.address || ''}:${c.port || ''}`.trim());
+            };
+            pc.onicecandidateerror = (ev) => {
+              if (ev.errorCode && ev.errorCode !== 701) errors.push(`${ev.url || 'server'}: ${ev.errorText || ev.errorCode}`);
+            };
+            pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') done(); };
+            pc.createOffer().then((o) => pc.setLocalDescription(o)).catch((err) => { errors.push(err.message); done(); });
+          });
+          pc.close();
+          const elapsed = Math.round(performance.now() - started);
+          lines.push(`Done in ${elapsed} ms (policy: ${rtcConfig.iceTransportPolicy})`);
+          lines.push(`• Host (LAN):   ${counts.host}`);
+          lines.push(`• STUN (srflx): ${counts.srflx}`);
+          lines.push(`• TURN (relay): ${counts.relay} ${counts.relay > 0 ? '✓ OK' : '✗ None'}`);
+          if (relays.size) lines.push('', 'Relay candidates:', ...[...relays].map((r) => `  - ${r}`));
+          if (errors.length) lines.push('', 'Errors:', ...errors.slice(0, 5).map((e) => `  ! ${e}`));
+        } catch (err) {
+          lines.push(`ERROR: ${err.message}`);
+        }
+
+        els.testOutput.textContent = lines.join('\n');
+        els.testIceBtn.disabled = false;
+      }
+
+      async function detectTransport(conn) {
+        try {
+          const pc = conn && conn.peerConnection;
+          if (!pc || typeof pc.getStats !== 'function') return '';
+          const stats = await pc.getStats();
+          let activePair = null;
+          stats.forEach((r) => {
+            if (r.type === 'transport' && r.selectedCandidatePairId) activePair = stats.get(r.selectedCandidatePairId);
+          });
+          if (!activePair) {
+            stats.forEach((r) => {
+              if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') activePair = r;
+            });
+          }
+          if (!activePair) return '';
+          const local = stats.get(activePair.localCandidateId);
+          const remote = stats.get(activePair.remoteCandidateId);
+          return ((local && local.candidateType === 'relay') || (remote && remote.candidateType === 'relay')) ? 'relay' : 'p2p';
+        } catch {
+          return '';
+        }
+      }
+
+      // =====================================================================
+      // SHARED RENDERING (3-STEP VIEWS)
+      // =====================================================================
+      function updateStepper(phase) {
+        const chips = [els.step1Chip, els.step2Chip, els.step3Chip];
+        chips.forEach((c) => c.className = 'step-chip');
+        if (phase === 'lobby') {
+          els.step1Chip.classList.add('active');
+        } else if (phase === 'question') {
+          els.step1Chip.classList.add('done');
+          els.step2Chip.classList.add('active');
+        } else if (phase === 'leaderboard') {
+          els.step1Chip.classList.add('done');
+          els.step2Chip.classList.add('done');
+          els.step3Chip.classList.add('active');
+        } else if (phase === 'finished') {
+          chips.forEach((c) => c.classList.add('done'));
+        }
+      }
+
+      function showPhase(phase) {
+        state.phase = phase;
+        updateStepper(phase);
+        els.phaseLobby.classList.toggle('hidden', phase !== 'lobby');
+        els.phaseQuestion.classList.toggle('hidden', phase !== 'question');
+        els.phaseLeaderboard.classList.toggle('hidden', phase !== 'leaderboard');
+        els.phaseFinished.classList.toggle('hidden', phase !== 'finished');
+
+        // Show QR toggle button whenever QR isn't already displayed inline (i.e. host during lobby)
+        const inlineQrShown = state.role === 'host' && phase === 'lobby';
+        els.toggleQrBtn.classList.toggle('hidden', inlineQrShown);
+        if (inlineQrShown) {
+          els.qrDrawer.classList.add('hidden');
+          els.toggleQrBtn.textContent = 'Show QR';
+        }
+      }
+
+      function startElapsedTimer(startedAt) {
+        clearInterval(state.elapsedTimer);
+        const tick = () => {
+          const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+          els.qTimerBadge.textContent = `${sec}s`;
+        };
+        tick();
+        state.elapsedTimer = setInterval(tick, 500);
+      }
+
+      function stopElapsedTimer() {
+        clearInterval(state.elapsedTimer);
+        state.elapsedTimer = null;
+      }
+
+      function makePlayerChip(p, { showTransport = false, showAnswered = false, isMe = false } = {}) {
+        const chip = document.createElement('span');
+        chip.className = `player-chip ${showAnswered && p.answered ? 'answered' : ''} ${isMe ? 'me' : ''}`.trim();
+
+        const av = document.createElement('span');
+        av.className = 'avatar';
+        av.textContent = (p.name || '?').slice(0, 1).toUpperCase();
+
+        const nm = document.createElement('span');
+        nm.textContent = isMe ? `${p.name} (You)` : p.name;
+        chip.append(av, nm);
+
+        if (showAnswered && p.answered) {
+          const b = document.createElement('span');
+          b.className = 'badge ok';
+          b.textContent = '✓';
+          chip.appendChild(b);
+        } else if (showTransport && p.transport) {
+          const b = document.createElement('span');
+          b.className = `badge ${p.transport === 'relay' ? 'relay' : 'p2p'}`;
+          b.textContent = p.transport === 'relay' ? 'TURN' : 'P2P';
+          chip.appendChild(b);
+        }
+        return chip;
+      }
+
+      function renderLeaderboardRows(container, rows, showDelta) {
+        container.innerHTML = '';
+        rows.forEach((r) => {
+          const li = document.createElement('li');
+          li.className = `lb-row ${r.clientKey === state.clientKey && state.role === 'guest' ? 'me' : ''}`.trim();
+
+          const left = document.createElement('div');
+          left.className = 'lb-left';
+
+          const rank = document.createElement('span');
+          rank.className = `rank-num ${r.rank <= 3 ? `rank-${r.rank}` : ''}`.trim();
+          rank.textContent = String(r.rank);
+
+          const name = document.createElement('span');
+          name.className = 'lb-name';
+          name.textContent = r.clientKey === state.clientKey && state.role === 'guest' ? `${r.name} (You)` : r.name;
+
+          left.append(rank, name);
+
+          const right = document.createElement('div');
+          right.className = 'lb-right';
+          if (showDelta && r.delta > 0) {
+            const d = document.createElement('span');
+            d.className = 'lb-delta';
+            d.textContent = `+${r.delta}`;
+            right.appendChild(d);
+          }
+          const sc = document.createElement('span');
+          sc.className = 'lb-score';
+          sc.textContent = `${r.score.toLocaleString()} pts`;
+          right.appendChild(sc);
+
+          li.append(left, right);
+          container.appendChild(li);
+        });
+      }
+
+      function renderQuestionView(qPayload, isHost) {
+        showPhase('question');
+        els.qCounter.textContent = `Question ${qPayload.questionIndex + 1} of ${qPayload.total}`;
+        els.qPrompt.textContent = qPayload.question;
+        startElapsedTimer(qPayload.startedAt || Date.now());
+
+        els.optionsGrid.innerHTML = '';
+        qPayload.options.forEach((optText, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `opt-btn opt-${i}`;
+          if (isHost) btn.disabled = true;
+
+          const shape = document.createElement('span');
+          shape.className = 'opt-shape';
+          shape.textContent = SHAPES[i];
+
+          const txt = document.createElement('span');
+          txt.textContent = optText;
+
+          btn.append(shape, txt);
+
+          if (!isHost) {
+            if (state.myChoice !== null) {
+              btn.disabled = true;
+              btn.classList.add(state.myChoice === i ? 'selected' : 'dimmed');
+            } else {
+              btn.addEventListener('click', () => submitStudentAnswer(qPayload.questionIndex, i));
+            }
+          }
+          els.optionsGrid.appendChild(btn);
+        });
+
+        els.hostQStatus.classList.toggle('hidden', !isHost);
+        els.studentLockedBox.classList.toggle('hidden', isHost || state.myChoice === null);
+      }
+
+      function renderLeaderboardView(payload, isHost) {
+        stopElapsedTimer();
+        showPhase('leaderboard');
+
+        els.lbQuestionTitle.textContent = payload.question;
+        els.lbQuestionProgress.textContent = `Q${payload.questionIndex + 1} / ${payload.total}`;
+
+        // Student personal result banner
+        if (!isHost) {
+          const me = payload.leaderboard.find((r) => r.clientKey === state.clientKey);
+          const correctText = payload.options[payload.correctIndex];
+          els.studentResultBanner.classList.remove('hidden', 'correct', 'wrong', 'missed');
+          if (me && me.lastCorrect) {
+            els.studentResultBanner.classList.add('correct');
+            els.resultTitle.textContent = `✓ Correct! +${me.delta} pts`;
+            els.resultSub.textContent = `Rank #${me.rank} · Total: ${me.score.toLocaleString()} pts`;
+          } else if (me ? !me.lastAnswered : state.myChoice === null) {
+            els.studentResultBanner.classList.add('missed');
+            els.resultTitle.textContent = 'No answer submitted';
+            els.resultSub.textContent = `Correct answer: ${correctText}`;
+          } else {
+            els.studentResultBanner.classList.add('wrong');
+            els.resultTitle.textContent = '✗ Not quite! +0 pts';
+            els.resultSub.textContent = `Correct answer: ${correctText}`;
+          }
+        } else {
+          els.studentResultBanner.classList.add('hidden');
+        }
+
+        // Answer distribution bars
+        const maxCount = Math.max(1, ...payload.counts);
+        els.answerBars.innerHTML = '';
+        payload.options.forEach((optText, i) => {
+          const isCorrect = i === payload.correctIndex;
+          const col = document.createElement('div');
+          col.className = `bar-col ${isCorrect ? 'is-correct' : 'is-wrong'}`;
+
+          const track = document.createElement('div');
+          track.className = 'bar-track';
+          const fill = document.createElement('div');
+          fill.className = `bar-fill bar-${i}`;
+          fill.style.height = `${Math.max(10, Math.round((payload.counts[i] / maxCount) * 100))}%`;
+          track.appendChild(fill);
+
+          const lbl = document.createElement('div');
+          lbl.className = 'bar-label';
+          const left = document.createElement('span');
+          left.textContent = `${SHAPES[i]} ${isCorrect ? '✓' : ''}`.trim();
+          const cnt = document.createElement('span');
+          cnt.textContent = String(payload.counts[i]);
+          lbl.append(left, cnt);
+
+          const txt = document.createElement('div');
+          txt.className = 'bar-text';
+          txt.title = optText;
+          txt.textContent = optText;
+
+          col.append(track, lbl, txt);
+          els.answerBars.appendChild(col);
+        });
+
+        renderLeaderboardRows(els.leaderboardList, payload.leaderboard, true);
+
+        if (isHost) {
+          els.nextQuestionBtn.classList.remove('hidden');
+          els.nextQuestionBtn.textContent = payload.isLast ? 'Finish & Show Podium 🏆' : 'Next Question →';
+          els.studentNextHint.classList.add('hidden');
+        } else {
+          els.nextQuestionBtn.classList.add('hidden');
+          els.studentNextHint.classList.remove('hidden');
+          els.studentNextHint.textContent = payload.isLast
+            ? 'Waiting for the host to show the final podium…'
+            : 'Waiting for the host to start the next question…';
+        }
+      }
+
+      function renderFinishedView(leaderboard, isHost) {
+        stopElapsedTimer();
+        showPhase('finished');
+
+        if (!isHost) {
+          const me = leaderboard.find((r) => r.clientKey === state.clientKey);
+          els.finishedSub.textContent = me
+            ? `You finished #${me.rank} with ${me.score.toLocaleString()} pts!`
+            : 'Final Standings';
+        } else {
+          els.finishedSub.textContent = leaderboard.length
+            ? `Winner: ${leaderboard[0].name} (${leaderboard[0].score.toLocaleString()} pts)`
+            : 'Final Standings';
+        }
+
+        // Top 3 podium ordered [2nd, 1st, 3rd]
+        els.podium.innerHTML = '';
+        const order = [1, 0, 2];
+        const top3 = leaderboard.slice(0, 3);
+        if (top3.length > 0) {
+          order.forEach((idx) => {
+            const p = top3[idx];
+            if (!p) return;
+            const slot = document.createElement('div');
+            slot.className = 'podium-slot';
+
+            const name = document.createElement('div');
+            name.className = 'podium-name';
+            name.textContent = p.name;
+
+            const score = document.createElement('div');
+            score.className = 'podium-score';
+            score.textContent = `${p.score.toLocaleString()} pts`;
+
+            const pillar = document.createElement('div');
+            pillar.className = `podium-pillar podium-${idx + 1}`;
+            pillar.textContent = `#${idx + 1}`;
+
+            slot.append(name, score, pillar);
+            els.podium.appendChild(slot);
+          });
+        }
+
+        renderLeaderboardRows(els.finalLeaderboardList, leaderboard, false);
+        els.playAgainBtn.classList.toggle('hidden', !isHost);
+        els.studentFinishHint.classList.toggle('hidden', isHost);
+      }
+
+      function enterRoomView(code, role) {
+        els.homeView.classList.add('hidden');
+        els.roomView.classList.remove('hidden');
+        els.reconnectBtn.classList.add('hidden');
+        els.shareBtn.textContent = navigator.share ? 'Share' : 'Copy Link';
+        els.roomCodeDisplay.textContent = code;
+
+        const url = getInviteUrl(code);
+        els.qrCodeText.textContent = code;
+        els.qrUrlText.textContent = url;
+        els.qrDrawerCode.textContent = code;
+        renderQrInto(els.qrBox, url);
+        renderQrInto(els.qrDrawerBox, url);
+
+        if (window.location.protocol === 'file:') {
+          showBanner('Opened as a local file. Host on GitHub Pages (HTTPS) so phones can scan the QR code.', 'warn');
+        }
+
+        els.hostLobby.classList.toggle('hidden', role !== 'host');
+        els.studentLobby.classList.toggle('hidden', role === 'host');
+        showPhase('lobby');
+      }
+
+      function exitRoomView() {
+        clearInterval(state.statsTimer);
+        clearTimeout(state.connectTimer);
+        clearTimeout(state.advanceTimer);
+        stopElapsedTimer();
+        state.statsTimer = null;
+        state.connectTimer = null;
+        state.advanceTimer = null;
+
+        if (state.peer) {
+          try { state.peer.destroy(); } catch {}
+        }
+        state.peer = null;
+        state.hostConn = null;
+        state.players.clear();
+        state.answers.clear();
+        state.lastReveal = null;
+        state.myChoice = null;
+        state.currentQuestion = null;
+        state.role = null;
+        state.roomCode = '';
+
+        els.qrDrawer.classList.add('hidden');
+        els.roomView.classList.add('hidden');
+        els.homeView.classList.remove('hidden');
+        setBusy(false);
+        hideBanner();
+      }
+
+      // =====================================================================
+      // HOST QUIZ ENGINE
+      // =====================================================================
+      function connectedPlayers() {
+        return [...state.players.values()].filter((p) => p.connected);
+      }
+
+      function broadcast(payload) {
+        for (const p of state.players.values()) {
+          if (p.connected && p.conn && p.conn.open) {
+            try { p.conn.send(payload); } catch {}
+          }
+        }
+      }
+
+      function sendTo(player, payload) {
+        if (player.connected && player.conn && player.conn.open) {
+          try { player.conn.send(payload); } catch {}
+        }
+      }
+
+      function buildLeaderboard() {
+        const sorted = [...state.players.values()]
+          .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+        return sorted.map((p, i) => ({
+          clientKey: p.clientKey,
+          name: p.name,
+          score: p.score,
+          delta: p.lastDelta || 0,
+          lastCorrect: Boolean(p.lastCorrect),
+          lastAnswered: Boolean(p.lastAnswered),
+          rank: i + 1,
+        }));
+      }
+
+      function renderHostLobby() {
+        const active = connectedPlayers();
+        els.lobbyPlayerCount.textContent = String(active.length);
+        els.lobbyPlayerList.innerHTML = '';
+        active.forEach((p) => {
+          els.lobbyPlayerList.appendChild(makePlayerChip(p, { showTransport: true }));
+        });
+        els.lobbyEmptyHint.classList.toggle('hidden', active.length > 0);
+        els.startQuizBtn.disabled = active.length === 0 || state.quiz.length === 0;
+        els.lobbyQuizCount.textContent = String(state.quiz.length);
+
+        if (state.peer && !state.peer.destroyed) {
+          setConnStatus('ok', active.length === 0 ? 'Host · Waiting' : `Host · ${active.length} student${active.length === 1 ? '' : 's'}`);
+        }
+      }
+
+      function broadcastLobby() {
+        renderHostLobby();
+        const players = connectedPlayers().map((p) => ({ clientKey: p.clientKey, name: p.name }));
+        broadcast({ type: 'lobby', players });
+      }
+
+      function makeQuestionPayload() {
+        const q = state.quiz[state.questionIndex];
+        return {
+          type: 'question',
+          questionIndex: state.questionIndex,
+          total: state.quiz.length,
+          question: q.question,
+          options: q.options, // Note: correctIndex is intentionally NOT sent!
+          startedAt: state.questionStartedAt,
+        };
+      }
+
+      function updateHostAnswerProgress() {
+        const active = connectedPlayers();
+        const total = active.length;
+        const answered = active.filter((p) => state.answers.has(p.clientKey)).length;
+
+        els.hostAnswerCount.textContent = `${answered} / ${total} answered`;
+        els.hostAnswerBar.style.width = total > 0 ? `${Math.round((answered / total) * 100)}%` : '0%';
+        els.hostAnsweredChips.innerHTML = '';
+        active.forEach((p) => {
+          els.hostAnsweredChips.appendChild(makePlayerChip({
+            name: p.name,
+            answered: state.answers.has(p.clientKey),
+          }, { showAnswered: true }));
+        });
+
+        broadcast({ type: 'progress', answered, total });
+
+        // Auto-advance to leaderboard as soon as every connected student has responded
+        if (state.phase === 'question' && total > 0 && answered >= total && !state.advanceTimer) {
+          state.advanceTimer = setTimeout(() => {
+            state.advanceTimer = null;
+            if (state.phase === 'question') revealLeaderboard();
+          }, 550);
+        }
+      }
+
+      function startQuestion(index) {
+        clearTimeout(state.advanceTimer);
+        state.advanceTimer = null;
+        state.questionIndex = index;
+        state.questionStartedAt = Date.now();
+        state.answers.clear();
+
+        const payload = makeQuestionPayload();
+        renderQuestionView(payload, true);
+        broadcast(payload);
+        updateHostAnswerProgress();
+      }
+
+      function revealLeaderboard() {
+        clearTimeout(state.advanceTimer);
+        state.advanceTimer = null;
+
+        const q = state.quiz[state.questionIndex];
+        const counts = [0, 0, 0, 0];
+
+        for (const p of state.players.values()) {
+          const ans = state.answers.get(p.clientKey);
+          if (ans && ans.choiceIndex >= 0 && ans.choiceIndex < 4) {
+            p.lastAnswered = true;
+            counts[ans.choiceIndex]++;
+            if (ans.choiceIndex === q.correctIndex) {
+              const ratio = Math.max(0, 1 - ans.elapsedMs / SPEED_WINDOW_MS);
+              const pts = Math.round(500 + 500 * ratio);
+              p.score += pts;
+              p.lastDelta = pts;
+              p.lastCorrect = true;
+            } else {
+              p.lastDelta = 0;
+              p.lastCorrect = false;
+            }
+          } else {
+            p.lastAnswered = false;
+            p.lastDelta = 0;
+            p.lastCorrect = false;
+          }
+        }
+
+        const payload = {
+          type: 'leaderboard',
+          questionIndex: state.questionIndex,
+          total: state.quiz.length,
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          counts,
+          leaderboard: buildLeaderboard(),
+          isLast: state.questionIndex >= state.quiz.length - 1,
+        };
+        state.lastReveal = payload;
+        renderLeaderboardView(payload, true);
+        broadcast(payload);
+      }
+
+      function finishQuiz() {
+        const leaderboard = buildLeaderboard();
+        renderFinishedView(leaderboard, true);
+        broadcast({ type: 'finished', leaderboard });
+      }
+
+      function restartQuiz() {
+        for (const p of state.players.values()) {
+          p.score = 0;
+          p.lastDelta = 0;
+          p.lastCorrect = false;
+          if (!p.connected) state.players.delete(p.clientKey);
+        }
+        state.answers.clear();
+        state.lastReveal = null;
+        state.questionIndex = 0;
+        showPhase('lobby');
+        broadcastLobby();
+      }
+
+      async function createRoom(attempt = 1) {
+        if (typeof window.Peer !== 'function') {
+          showBanner('PeerJS failed to load. Check your internet connection and reload.', 'err');
+          return;
+        }
+        hideBanner();
+        setBusy(true);
+
+        const settings = loadSettings();
+        const { rtcConfig, warnings } = await resolveRtcConfig(settings);
+        if (warnings.length) showBanner(warnings.join(' '), 'warn');
+
+        const code = generateRoomCode();
+        state.leaving = false;
+        state.role = 'host';
+        state.roomCode = code;
+        state.players.clear();
+        state.answers.clear();
+        state.lastReveal = null;
+
+        enterRoomView(code, 'host');
+        renderHostLobby();
+        setConnStatus('warn', 'Starting room…');
+
+        const peer = new window.Peer(ROOM_PREFIX + code, buildPeerOptions(settings, rtcConfig));
+        state.peer = peer;
+
+        peer.on('open', () => {
+          setBusy(false);
+          renderHostLobby();
+        });
+
+        peer.on('connection', (conn) => {
+          let boundKey = null;
+
+          conn.on('open', () => {
+            const meta = conn.metadata || {};
+            const key = String(meta.clientKey || conn.peer);
+            const name = sanitizeName(meta.name);
+            boundKey = key;
+
+            const existing = state.players.get(key);
+            const player = existing
+              ? Object.assign(existing, { name, conn, connected: true })
+              : { clientKey: key, name, conn, connected: true, score: 0, lastDelta: 0, lastCorrect: false, transport: '' };
+            state.players.set(key, player);
+
+            // Sync current phase to this student
+            if (state.phase === 'lobby') {
+              broadcastLobby();
+            } else if (state.phase === 'question') {
+              const prevAns = state.answers.get(key);
+              sendTo(player, {
+                ...makeQuestionPayload(),
+                alreadyAnswered: prevAns ? prevAns.choiceIndex : null,
+              });
+              updateHostAnswerProgress();
+              setConnStatus('ok', `Host · ${connectedPlayers().length} student${connectedPlayers().length === 1 ? '' : 's'}`);
+            } else if (state.phase === 'leaderboard' && state.lastReveal) {
+              sendTo(player, state.lastReveal);
+            } else if (state.phase === 'finished') {
+              sendTo(player, { type: 'finished', leaderboard: buildLeaderboard() });
+            }
+
+            setTimeout(async () => {
+              const t = await detectTransport(conn);
+              if (t && player.conn === conn) {
+                player.transport = t;
+                if (state.phase === 'lobby') renderHostLobby();
+              }
+            }, 900);
+          });
+
+          conn.on('data', (data) => {
+            if (!data || typeof data !== 'object' || !boundKey) return;
+            if (data.type === 'answer' && state.phase === 'question') {
+              if (data.questionIndex !== state.questionIndex) return;
+              if (state.answers.has(boundKey)) return;
+              const choice = Number(data.choiceIndex);
+              if (!Number.isInteger(choice) || choice < 0 || choice > 3) return;
+              state.answers.set(boundKey, {
+                choiceIndex: choice,
+                elapsedMs: Math.max(0, Date.now() - state.questionStartedAt),
+              });
+              updateHostAnswerProgress();
+            }
+          });
+
+          const onDrop = () => {
+            if (!boundKey) return;
+            const player = state.players.get(boundKey);
+            if (!player || player.conn !== conn) return;
+            if (state.phase === 'lobby') {
+              state.players.delete(boundKey);
+              broadcastLobby();
+            } else {
+              // Keep record so student can reconnect with their score
+              player.connected = false;
+              setConnStatus('ok', `Host · ${connectedPlayers().length} online`);
+              if (state.phase === 'question') updateHostAnswerProgress();
+            }
+          };
+
+          conn.on('close', onDrop);
+          conn.on('error', onDrop);
+        });
+
+        peer.on('disconnected', () => {
+          if (state.leaving || peer.destroyed) return;
+          setConnStatus('warn', 'Signaling paused…');
+          try { peer.reconnect(); } catch {}
+        });
+
+        peer.on('error', (err) => {
+          if (err.type === 'unavailable-id' && attempt < 3) {
+            try { peer.destroy(); } catch {}
+            createRoom(attempt + 1);
+            return;
+          }
+          setConnStatus('err', 'Error');
+          showBanner(`Connection error: ${err.message || err.type}`, 'err');
+          setBusy(false);
+        });
+
+        state.statsTimer = setInterval(async () => {
+          let changed = false;
+          for (const p of connectedPlayers()) {
+            const t = await detectTransport(p.conn);
+            if (t && t !== p.transport) { p.transport = t; changed = true; }
+          }
+          if (changed && state.phase === 'lobby') renderHostLobby();
+        }, 4000);
+      }
+
+      // =====================================================================
+      // STUDENT LOGIC
+      // =====================================================================
+      function submitStudentAnswer(questionIndex, choiceIndex) {
+        if (state.myChoice !== null || !state.hostConn || !state.hostConn.open) return;
+        state.myChoice = choiceIndex;
+        state.hostConn.send({ type: 'answer', questionIndex, choiceIndex });
+
+        const btns = els.optionsGrid.querySelectorAll('.opt-btn');
+        btns.forEach((b, i) => {
+          b.disabled = true;
+          b.classList.add(i === choiceIndex ? 'selected' : 'dimmed');
+        });
+        els.studentLockedBox.classList.remove('hidden');
+      }
+
+      async function joinRoom(rawCode) {
+        if (typeof window.Peer !== 'function') {
+          showBanner('PeerJS failed to load. Check your internet connection and reload.', 'err');
+          return;
+        }
+        const code = sanitizeCode(rawCode);
+        if (code.length !== CODE_LENGTH) {
+          showToast(`Enter a ${CODE_LENGTH}-character room code`);
+          els.codeInput.focus();
+          return;
+        }
+
+        hideBanner();
+        setBusy(true);
+
+        const myName = sanitizeName(els.nameInput.value);
+        localStorage.setItem(STORAGE_KEY_NAME, myName);
+
+        const settings = loadSettings();
+        const { rtcConfig, warnings } = await resolveRtcConfig(settings);
+        if (warnings.length) showBanner(warnings.join(' '), 'warn');
+
+        state.leaving = false;
+        state.role = 'guest';
+        state.roomCode = code;
+        state.myName = myName;
+        state.myChoice = null;
+
+        enterRoomView(code, 'guest');
+        els.studentLobbyPlayers.innerHTML = '';
+        setConnStatus('warn', 'Connecting…');
+
+        const peer = new window.Peer(buildPeerOptions(settings, rtcConfig));
+        state.peer = peer;
+
+        clearTimeout(state.connectTimer);
+        state.connectTimer = setTimeout(() => {
+          if (!state.hostConn || !state.hostConn.open) {
+            setConnStatus('err', 'Timed out');
+            els.reconnectBtn.classList.remove('hidden');
+            showBanner('Could not reach the host. Check the code, or configure a TURN server if on different networks (4G/5G).', 'err');
+          }
+        }, 16000);
+
+        peer.on('open', () => {
+          setBusy(false);
+          const conn = peer.connect(ROOM_PREFIX + code, {
+            reliable: true,
+            metadata: { name: myName, clientKey: state.clientKey },
+          });
+          state.hostConn = conn;
+
+          conn.on('open', () => {
+            clearTimeout(state.connectTimer);
+            els.reconnectBtn.classList.add('hidden');
+            setConnStatus('ok', 'Connected');
+            setTimeout(async () => {
+              const t = await detectTransport(conn);
+              if (t && conn.open) setConnStatus('ok', t === 'relay' ? 'Connected · TURN' : 'Connected · P2P');
+            }, 900);
+          });
+
+          conn.on('data', (data) => {
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'lobby' && Array.isArray(data.players)) {
+              state.myChoice = null;
+              stopElapsedTimer();
+              showPhase('lobby');
+              els.studentLobbyPlayers.innerHTML = '';
+              data.players.forEach((p) => {
+                els.studentLobbyPlayers.appendChild(makePlayerChip(p, { isMe: p.clientKey === state.clientKey }));
+              });
+            } else if (data.type === 'question') {
+              state.currentQuestion = data;
+              state.myChoice = typeof data.alreadyAnswered === 'number' ? data.alreadyAnswered : null;
+              els.studentLockedProgress.textContent = 'Waiting for everyone else to answer…';
+              renderQuestionView(data, false);
+            } else if (data.type === 'progress') {
+              if (state.phase === 'question') {
+                els.studentLockedProgress.textContent = `${data.answered} / ${data.total} students answered…`;
+              }
+            } else if (data.type === 'leaderboard') {
+              renderLeaderboardView(data, false);
+            } else if (data.type === 'finished') {
+              renderFinishedView(data.leaderboard || [], false);
+            }
+          });
+
+          const onClose = () => {
+            clearTimeout(state.connectTimer);
+            if (state.leaving) return;
+            setConnStatus('err', 'Disconnected');
+            els.reconnectBtn.classList.remove('hidden');
+          };
+
+          conn.on('close', onClose);
+          conn.on('error', onClose);
+        });
+
+        peer.on('error', (err) => {
+          clearTimeout(state.connectTimer);
+          setBusy(false);
+          if (state.leaving) return;
+          setConnStatus('err', 'Error');
+          els.reconnectBtn.classList.remove('hidden');
+          const msg = err.type === 'peer-unavailable'
+            ? `Room ${code} was not found. Make sure the host has it open.`
+            : `Connection error: ${err.message || err.type}`;
+          showBanner(msg, 'err');
+        });
+      }
+
+      // =====================================================================
+      // EVENTS
+      // =====================================================================
+      els.createBtn.addEventListener('click', () => createRoom(1));
+      els.joinForm.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.codeInput.value); });
+      els.codeInput.addEventListener('input', () => { els.codeInput.value = sanitizeCode(els.codeInput.value); });
+
+      els.copyCodePill.addEventListener('click', () => copyText(state.roomCode, 'Room code'));
+      els.toggleQrBtn.addEventListener('click', () => {
+        const hidden = els.qrDrawer.classList.toggle('hidden');
+        els.toggleQrBtn.textContent = hidden ? 'Show QR' : 'Hide QR';
+      });
+      els.shareBtn.addEventListener('click', async () => {
+        const url = getInviteUrl(state.roomCode);
+        if (navigator.share) {
+          try { await navigator.share({ title: `Join quiz ${state.roomCode}`, url }); return; } catch {}
+        }
+        copyText(url, 'Invite link');
+      });
+      els.reconnectBtn.addEventListener('click', () => {
+        const code = state.roomCode;
+        state.leaving = true;
+        exitRoomView();
+        joinRoom(code);
+      });
+      els.leaveBtn.addEventListener('click', () => { state.leaving = true; exitRoomView(); });
+
+      // Quiz progression buttons (Host)
+      els.startQuizBtn.addEventListener('click', () => startQuestion(0));
+      els.revealEarlyBtn.addEventListener('click', () => revealLeaderboard());
+      els.nextQuestionBtn.addEventListener('click', () => {
+        if (state.questionIndex < state.quiz.length - 1) startQuestion(state.questionIndex + 1);
+        else finishQuiz();
+      });
+      els.playAgainBtn.addEventListener('click', () => restartQuiz());
+
+      // Quiz editor modal
+      els.homeEditQuizBtn.addEventListener('click', openQuizEditor);
+      els.lobbyEditQuizBtn.addEventListener('click', openQuizEditor);
+      els.closeQuizModalBtn.addEventListener('click', () => els.quizModal.classList.add('hidden'));
+      els.quizModal.addEventListener('click', (e) => { if (e.target === els.quizModal) els.quizModal.classList.add('hidden'); });
+      els.addQuestionBtn.addEventListener('click', () => {
+        draftQuiz.push({ question: '', options: ['', '', '', ''], correctIndex: 0 });
+        renderQuizEditor();
+      });
+      els.resetQuizBtn.addEventListener('click', () => {
+        draftQuiz = cloneSampleQuiz();
+        renderQuizEditor();
+        showToast('Sample quiz loaded');
+      });
+      els.saveQuizBtn.addEventListener('click', () => {
+        const cleaned = draftQuiz.map((q) => ({
+          question: q.question.trim() || 'Untitled question',
+          options: q.options.map((o, i) => o.trim() || `Option ${LETTERS[i]}`),
+          correctIndex: q.correctIndex,
+        }));
+        saveQuiz(cleaned);
+        els.quizModal.classList.add('hidden');
+        showToast(`Saved ${cleaned.length} question${cleaned.length === 1 ? '' : 's'}`);
+      });
+
+      // Settings modal
+      els.openSettingsBtn.addEventListener('click', () => { populateSettingsForm(); els.settingsModal.classList.remove('hidden'); });
+      els.closeSettingsBtn.addEventListener('click', () => els.settingsModal.classList.add('hidden'));
+      els.settingsModal.addEventListener('click', (e) => { if (e.target === els.settingsModal) els.settingsModal.classList.add('hidden'); });
+      els.testIceBtn.addEventListener('click', runIceTest);
+      els.saveSettingsBtn.addEventListener('click', () => {
+        saveSettings(readSettingsForm());
+        els.settingsModal.classList.add('hidden');
+        showToast('Settings saved');
+      });
+      els.resetSettingsBtn.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY_SETTINGS);
+        populateSettingsForm();
+        updateTurnBadge();
+        showToast('Settings reset');
+      });
+
+      window.addEventListener('beforeunload', () => {
+        state.leaving = true;
+        if (state.peer) { try { state.peer.destroy(); } catch {} }
+      });
+
+      // =====================================================================
+      // INIT
+      // =====================================================================
+      state.quiz = loadQuiz();
+      updateQuizCountLabels();
+      updateTurnBadge();
+
+      const savedName = localStorage.getItem(STORAGE_KEY_NAME);
+      if (savedName) els.nameInput.value = savedName;
+
+      const params = new URLSearchParams(window.location.search);
+      const invitedCode = sanitizeCode(params.get('room'));
+      if (invitedCode) {
+        els.codeInput.value = invitedCode;
+        els.inviteBanner.textContent = `Invited to quiz ${invitedCode}. Enter your name and tap Join Quiz.`;
+        els.inviteBanner.classList.remove('hidden');
+        if (!els.nameInput.value) els.nameInput.focus();
+      }
+    })();
+  </script>
+</body>
+</html>
