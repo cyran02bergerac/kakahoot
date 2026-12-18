@@ -256,6 +256,94 @@
     }
     @media (max-width: 660px) { .biblio-grid { grid-template-columns: 1fr; } }
 
+    .biblio-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .biblio-search {
+      flex: 1;
+      min-width: 190px;
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 16px;
+    }
+    .biblio-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(19, 27, 49, 0.85);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .filter-chip:hover:not(.active) { color: var(--text); border-color: #3b4f87; }
+    .filter-chip.active {
+      background: rgba(99, 102, 241, 0.28);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    details.collection-group {
+      margin-bottom: 18px;
+      padding: 0;
+      border: none;
+      background: transparent;
+    }
+    details.collection-group > summary.collection-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(19, 27, 49, 0.78);
+      border: 1px solid var(--border);
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+    }
+    .collection-summary::-webkit-details-marker { display: none; }
+    .collection-summary::after {
+      content: '▾';
+      font-size: 0.9rem;
+      color: var(--muted);
+      transition: transform 0.15s;
+    }
+    .collection-group:not([open]) .collection-summary::after { transform: rotate(-90deg); }
+    .collection-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .collection-count {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
     .quiz-card {
       display: flex;
       flex-direction: column;
@@ -1136,11 +1224,12 @@
       </section>
 
       <section id="tabBiblio" class="hidden">
-        <div class="stack-row" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
-          <p class="hint" style="margin:0;">Pick a quiz to play solo, host a room, or download its <code>.zip</code> to edit your own questions.</p>
+        <div class="biblio-toolbar">
+          <input id="biblioSearch" class="input biblio-search" type="search" placeholder="Search a quiz…" aria-label="Search a quiz" />
           <button id="biblioImportBtn" class="btn btn-sm" type="button">Import .zip / .json</button>
         </div>
-        <div id="biblioGrid" class="biblio-grid"></div>
+        <div id="biblioFilters" class="biblio-filters" role="group" aria-label="Filter by collection"></div>
+        <div id="biblioGrid"></div>
       </section>
     </main>
 
@@ -1550,9 +1639,13 @@
         });
       }
 
+      const COLLECTION_ORDER = ['Drapeaux', 'Autres'];
+      const COLLECTION_ICONS = { Drapeaux: '🏳️', Autres: '📚' };
+
       const LIBRARY_QUIZZES = [
         {
           id: 'culture-espace',
+          collection: 'Autres',
           title: 'Culture Générale & Espace',
           category: 'Général',
           description: 'Planètes, océans, calcul et bases du web — inclut 2 illustrations SVG.',
@@ -1566,6 +1659,7 @@
         },
         {
           id: 'drapeaux-monde',
+          collection: 'Drapeaux',
           title: 'Drapeaux du Monde (Express)',
           category: 'Géographie',
           description: 'Reconnais 5 drapeaux en image — rapide pour tester le mode Multi.',
@@ -1579,6 +1673,7 @@
         },
         {
           id: 'drapeaux-europe',
+          collection: 'Drapeaux',
           title: "Tous les drapeaux d'Europe",
           category: 'Géographie',
           description: "Les 46 drapeaux d'Europe dans un ordre mélangé à chaque partie (44 États ONU + Chypre & Kosovo).",
@@ -1588,6 +1683,7 @@
         },
         {
           id: 'drapeaux-afrique',
+          collection: 'Drapeaux',
           title: "Tous les drapeaux d'Afrique",
           category: 'Géographie',
           description: "Les 54 drapeaux des pays d'Afrique dans un ordre mélangé à chaque partie.",
@@ -1597,6 +1693,7 @@
         },
         {
           id: 'drapeaux-asie',
+          collection: 'Drapeaux',
           title: "Tous les drapeaux d'Asie",
           category: 'Géographie',
           description: "Les 48 drapeaux d'Asie (dont Palestine & Taïwan, sans doublon avec Chypre/Russie).",
@@ -1606,6 +1703,7 @@
         },
         {
           id: 'drapeaux-amerique',
+          collection: 'Drapeaux',
           title: "Tous les drapeaux d'Amérique",
           category: 'Géographie',
           description: "Les 35 drapeaux d'Amérique du Nord, Centrale, Caraïbes et du Sud mélangés à chaque partie.",
@@ -1615,6 +1713,7 @@
         },
         {
           id: 'tech-web',
+          collection: 'Autres',
           title: 'Tech & Web',
           category: 'Informatique',
           description: 'HTML, HTTP, Git, WebRTC et fondamentaux du développement web.',
@@ -1628,6 +1727,7 @@
         },
         {
           id: 'cinema-pop',
+          collection: 'Autres',
           title: 'Cinéma & Pop Culture',
           category: 'Culture',
           description: 'Classiques du cinéma, animation et répliques cultes.',
@@ -1704,6 +1804,8 @@
         tabPlay: $('tabPlay'),
         tabBiblio: $('tabBiblio'),
         biblioGrid: $('biblioGrid'),
+        biblioFilters: $('biblioFilters'),
+        biblioSearch: $('biblioSearch'),
         biblioCount: $('biblioCount'),
         biblioImportBtn: $('biblioImportBtn'),
         roomView: $('roomView'),
@@ -1826,6 +1928,8 @@
         role: null, // 'host' | 'guest' | 'solo'
         phase: 'lobby', // 'lobby' | 'question' | 'leaderboard' | 'finished'
         activeLibraryId: null,
+        biblioCollection: 'all',
+        biblioQuery: '',
         soloScore: 0,
         soloCorrectCount: 0,
         roomCode: '',
@@ -2248,12 +2352,104 @@
         showToast(`Downloaded ${lib.id}.zip`);
       }
 
+      function buildBiblioCard(lib) {
+        const isActive = state.activeLibraryId === lib.id;
+        const qCount = lib.questionCount || (lib.questions ? lib.questions.length : 0);
+        const imgCount = lib.imageCount !== undefined
+          ? lib.imageCount
+          : (lib.questions ? lib.questions.filter((q) => q.svg || q.mediaUrl).length : 0);
+        const card = document.createElement('article');
+        card.className = `quiz-card ${isActive ? 'active-quiz' : ''}`.trim();
+
+        const head = document.createElement('div');
+        head.className = 'quiz-card-head';
+        const pill = document.createElement('span');
+        pill.className = 'cat-pill';
+        pill.textContent = isActive ? `${lib.category} · Selected` : lib.category;
+        const meta = document.createElement('span');
+        meta.className = 'quiz-card-meta';
+        meta.textContent = `${qCount} Qs${imgCount ? ` · ${imgCount} img` : ''}`;
+        head.append(pill, meta);
+
+        const title = document.createElement('h3');
+        title.className = 'quiz-card-title';
+        title.textContent = lib.title;
+
+        const desc = document.createElement('p');
+        desc.className = 'quiz-card-desc';
+        desc.textContent = lib.description;
+
+        const actions = document.createElement('div');
+        actions.className = 'quiz-card-actions';
+
+        const soloBtn = document.createElement('button');
+        soloBtn.type = 'button';
+        soloBtn.className = 'btn btn-success btn-sm';
+        soloBtn.textContent = 'Play Solo';
+        soloBtn.addEventListener('click', () => {
+          loadLibraryQuiz(lib);
+          startSoloQuiz();
+        });
+
+        const hostBtn = document.createElement('button');
+        hostBtn.type = 'button';
+        hostBtn.className = 'btn btn-primary btn-sm';
+        hostBtn.textContent = 'Host';
+        hostBtn.addEventListener('click', () => {
+          loadLibraryQuiz(lib);
+          createRoom(1);
+        });
+
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'btn btn-sm';
+        dlBtn.textContent = 'ZIP ↓';
+        dlBtn.title = `Download ${lib.id}.zip`;
+        dlBtn.addEventListener('click', () => downloadLibraryZip(lib));
+
+        actions.append(soloBtn, hostBtn, dlBtn);
+        card.append(head, title, desc, actions);
+        return card;
+      }
+
       function renderBiblio() {
+        // Compute ordered collection names and counts
+        const counts = new Map();
+        LIBRARY_QUIZZES.forEach((lib) => {
+          const col = lib.collection || 'Autres';
+          counts.set(col, (counts.get(col) || 0) + 1);
+        });
+        const extra = [...counts.keys()].filter((c) => !COLLECTION_ORDER.includes(c)).sort();
+        const collections = [...COLLECTION_ORDER.filter((c) => counts.has(c)), ...extra];
+
+        // Render filter chips
+        els.biblioFilters.innerHTML = '';
+        const makeChip = (key, label) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `filter-chip ${state.biblioCollection === key ? 'active' : ''}`.trim();
+          btn.textContent = label;
+          btn.addEventListener('click', () => {
+            state.biblioCollection = key;
+            renderBiblio();
+          });
+          els.biblioFilters.appendChild(btn);
+        };
+        makeChip('all', `Tous (${LIBRARY_QUIZZES.length})`);
+        collections.forEach((col) => {
+          const icon = COLLECTION_ICONS[col] || '📁';
+          makeChip(col, `${icon} ${col} (${counts.get(col)})`);
+        });
+
         els.biblioGrid.innerHTML = '';
 
-        // If user has a custom/imported/edited quiz active, show it first so they can also export/play it
-        if (!state.activeLibraryId && state.quiz.length > 0) {
+        // Pinned active custom quiz card (imported or edited)
+        if (!state.activeLibraryId && state.quiz.length > 0 && state.biblioCollection === 'all' && !state.biblioQuery) {
           const summary = getQuizMediaSummary(state.quiz);
+          const customWrap = document.createElement('div');
+          customWrap.className = 'biblio-grid';
+          customWrap.style.marginBottom = '18px';
+
           const customCard = document.createElement('article');
           customCard.className = 'quiz-card active-quiz';
 
@@ -2299,68 +2495,57 @@
 
           actions.append(soloBtn, hostBtn, dlBtn);
           customCard.append(head, title, desc, actions);
-          els.biblioGrid.appendChild(customCard);
+          customWrap.appendChild(customCard);
+          els.biblioGrid.appendChild(customWrap);
         }
 
-        LIBRARY_QUIZZES.forEach((lib) => {
-          const isActive = state.activeLibraryId === lib.id;
-          const qCount = lib.questionCount || (lib.questions ? lib.questions.length : 0);
-          const imgCount = lib.imageCount !== undefined
-            ? lib.imageCount
-            : (lib.questions ? lib.questions.filter((q) => q.svg || q.mediaUrl).length : 0);
-          const card = document.createElement('article');
-          card.className = `quiz-card ${isActive ? 'active-quiz' : ''}`.trim();
+        const qLower = state.biblioQuery.trim().toLowerCase();
+        const visibleCollections = state.biblioCollection === 'all' ? collections : [state.biblioCollection];
+        let totalRendered = 0;
 
-          const head = document.createElement('div');
-          head.className = 'quiz-card-head';
-          const pill = document.createElement('span');
-          pill.className = 'cat-pill';
-          pill.textContent = isActive ? `${lib.category} · Selected` : lib.category;
-          const meta = document.createElement('span');
-          meta.className = 'quiz-card-meta';
-          meta.textContent = `${qCount} Qs${imgCount ? ` · ${imgCount} img` : ''}`;
-          head.append(pill, meta);
-
-          const title = document.createElement('h3');
-          title.className = 'quiz-card-title';
-          title.textContent = lib.title;
-
-          const desc = document.createElement('p');
-          desc.className = 'quiz-card-desc';
-          desc.textContent = lib.description;
-
-          const actions = document.createElement('div');
-          actions.className = 'quiz-card-actions';
-
-          const soloBtn = document.createElement('button');
-          soloBtn.type = 'button';
-          soloBtn.className = 'btn btn-success btn-sm';
-          soloBtn.textContent = 'Play Solo';
-          soloBtn.addEventListener('click', () => {
-            loadLibraryQuiz(lib);
-            startSoloQuiz();
+        visibleCollections.forEach((col) => {
+          const items = LIBRARY_QUIZZES.filter((lib) => {
+            if ((lib.collection || 'Autres') !== col) return false;
+            if (!qLower) return true;
+            const hay = `${lib.title} ${lib.description} ${lib.category} ${col}`.toLowerCase();
+            return hay.includes(qLower);
           });
+          if (items.length === 0) return;
+          totalRendered += items.length;
 
-          const hostBtn = document.createElement('button');
-          hostBtn.type = 'button';
-          hostBtn.className = 'btn btn-primary btn-sm';
-          hostBtn.textContent = 'Host';
-          hostBtn.addEventListener('click', () => {
-            loadLibraryQuiz(lib);
-            createRoom(1);
-          });
+          const group = document.createElement('details');
+          group.className = 'collection-group';
+          group.open = true;
 
-          const dlBtn = document.createElement('button');
-          dlBtn.type = 'button';
-          dlBtn.className = 'btn btn-sm';
-          dlBtn.textContent = 'ZIP ↓';
-          dlBtn.title = `Download ${lib.id}.zip`;
-          dlBtn.addEventListener('click', () => downloadLibraryZip(lib));
+          const summary = document.createElement('summary');
+          summary.className = 'collection-summary';
+          const left = document.createElement('span');
+          left.className = 'collection-left';
+          const icon = COLLECTION_ICONS[col] || '📁';
+          const label = document.createElement('span');
+          label.textContent = `${icon} ${col}`;
+          const count = document.createElement('span');
+          count.className = 'collection-count';
+          count.textContent = String(items.length);
+          left.append(label, count);
+          summary.appendChild(left);
+          group.appendChild(summary);
 
-          actions.append(soloBtn, hostBtn, dlBtn);
-          card.append(head, title, desc, actions);
-          els.biblioGrid.appendChild(card);
+          const grid = document.createElement('div');
+          grid.className = 'biblio-grid';
+          items.forEach((lib) => grid.appendChild(buildBiblioCard(lib)));
+          group.appendChild(grid);
+          els.biblioGrid.appendChild(group);
         });
+
+        if (totalRendered === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'hint';
+          empty.style.textAlign = 'center';
+          empty.style.padding = '24px 0';
+          empty.textContent = 'No matching quizzes found.';
+          els.biblioGrid.appendChild(empty);
+        }
       }
 
       function normalizeRawQuestions(rawList, resolveMediaFn) {
@@ -3887,6 +4072,10 @@
       els.tabPlayBtn.addEventListener('click', () => switchHomeTab('play'));
       els.tabBiblioBtn.addEventListener('click', () => switchHomeTab('biblio'));
       els.biblioImportBtn.addEventListener('click', () => { els.quizFileInput.value = ''; els.quizFileInput.click(); });
+      els.biblioSearch.addEventListener('input', () => {
+        state.biblioQuery = els.biblioSearch.value;
+        renderBiblio();
+      });
       els.playSoloBtn.addEventListener('click', () => startSoloQuiz());
       els.createBtn.addEventListener('click', () => createRoom(1));
       els.joinForm.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(els.codeInput.value); });
